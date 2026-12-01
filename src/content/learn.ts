@@ -140,6 +140,55 @@ export const LESSONS: Lesson[] = [
 <p class="tip">Tip: Use fewer grid lines as you get better. Then your eyes learn to measure.</p>`,
   },
   {
+    id: 'measure',
+    title: 'Measure angles and sizes',
+    summary: 'Compare one length to another length. Then your proportions are correct.',
+    minutes: 4,
+    body: `
+<p>Artists measure with a pencil at arm length. The <b>Measure</b> tool does the same on the screen.</p>
+<ol class="steps">
+  <li>Click the <b>ruler</b> button in the image toolbar. Or press <kbd>K</kbd>.</li>
+  <li>Drag a line over a part that you know. For example, drag from the top of the head to the chin.</li>
+  <li>Click <b>Use as unit</b>. This length is now 1 unit.</li>
+  <li>Drag a line over another part. For example, drag over the full body.</li>
+  <li>Read the number. For example, "7.5 units" means that the body is 7.5 heads tall.</li>
+  <li>Measure the same parts on your drawing. Make the numbers the same.</li>
+</ol>
+<p>The tool also shows the <b>angle</b> of each line. 0° is horizontal. 90° is vertical.</p>
+<p class="tip">Tip: Measure the angle of a shoulder or an arm. Then copy that angle on your paper.</p>`,
+  },
+  {
+    id: 'gesture',
+    title: 'Gesture practice with a photo set',
+    summary: 'Draw many fast drawings from many photos. This trains your eye and your hand.',
+    minutes: 3,
+    body: `
+<ol class="steps">
+  <li>Click <b>Open photo</b>. Choose 5 to 20 photos of people or animals.</li>
+  <li>Open the <b>Practice</b> tab.</li>
+  <li>Choose a short time, for example <b>1 min</b>.</li>
+  <li>Turn on <b>Next photo when the time ends</b>.</li>
+  <li>Click <b>Start</b>. Draw the big movement of each pose.</li>
+  <li>When the time ends, the next photo opens. Start a new drawing.</li>
+</ol>
+<p class="tip">Tip: Do not draw details in gesture practice. Draw only the main lines of movement.</p>`,
+  },
+  {
+    id: 'colors',
+    title: 'Simple colors for painters',
+    summary: 'Simple colors show the main color shapes of a photo.',
+    minutes: 2,
+    body: `
+<ol class="steps">
+  <li>Open the <b>Photo</b> tab.</li>
+  <li>Turn on <b>Simple colors</b>.</li>
+  <li>Set the <b>Number of colors</b>. Start with 4 to 6.</li>
+  <li>Read the list. Each color shows its value and its area.</li>
+  <li>Mix these colors first. Then paint the big color shapes.</li>
+</ol>
+<p class="tip">Tip: Turn off <b>Show color</b>. Now you see the value of each color shape.</p>`,
+  },
+  {
     id: 'lines',
     title: 'Lines and edges',
     summary: 'A line shows where one shape ends and the next shape starts.',
@@ -204,6 +253,9 @@ export const LESSONS: Lesson[] = [
   <dt>Gesture</dt><dd>A fast drawing that shows movement.</dd>
   <dt>Proportion</dt><dd>The size of one part compared to another part.</dd>
   <dt>Histogram</dt><dd>A chart that shows how much of each value a picture has.</dd>
+  <dt>Unit</dt><dd>A length that you use to measure other lengths. For example, the height of the head.</dd>
+  <dt>Exposure</dt><dd>How light or dark the whole photo is.</dd>
+  <dt>Contrast</dt><dd>The difference between the light parts and the dark parts.</dd>
 </dl>`,
   },
 ];

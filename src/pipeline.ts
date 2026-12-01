@@ -1,4 +1,6 @@
+import { adjustImage } from './filters/adjust';
 import { blurRgba, gaussianBlur, maxFilter } from './filters/blur';
+import { colorGroups } from './filters/colorgroups';
 import { lightnessMap, lightnessToGray } from './filters/color';
 import { dogInk, finishInk, inkFromDrawing, sizeScale } from './filters/lines';
 import { mainColors, type Swatch } from './filters/palette';
@@ -26,6 +28,8 @@ export interface RenderResult {
   values: ValuesInfo;
   /** True if the AI mode is selected but there is no AI drawing yet. */
   needsAi: boolean;
+  /** Photo view with simple colors: the color groups. */
+  colors: Swatch[] | null;
 }
 
 export interface Probe {
@@ -68,8 +72,13 @@ class Memo {
 export class Pipeline {
   readonly w: number;
   readonly h: number;
-  readonly rgba: Uint8ClampedArray;
-  readonly lightness: Float32Array;
+  /** The photo after the adjustments (exposure, contrast, auto levels). */
+  rgba: Uint8ClampedArray;
+  /** Lightness of the adjusted photo. */
+  lightness: Float32Array;
+  private readonly baseRgba: Uint8ClampedArray;
+  private readonly baseLightness: Float32Array;
+  private adjustKey = '0:0:false';
   private ai: Float32Array | null = null;
   private memo = new Memo();
   private lastBands: Uint8Array | null = null;
@@ -77,8 +86,19 @@ export class Pipeline {
   constructor(rgba: Uint8ClampedArray, w: number, h: number) {
     this.w = w;
     this.h = h;
-    this.rgba = rgba;
-    this.lightness = lightnessMap(rgba, w, h);
+    this.rgba = this.baseRgba = rgba;
+    this.lightness = this.baseLightness = lightnessMap(rgba, w, h);
+  }
+
+  /** Applies exposure, contrast and auto levels. The cache is cleared when they change. */
+  private adjust(s: RenderSettings): void {
+    const key = `${s.exposure}:${s.contrast}:${s.autoLevels}`;
+    if (key === this.adjustKey) return;
+    const out = adjustImage(this.baseRgba, this.baseLightness, { exposure: s.exposure, contrast: s.contrast, auto: s.autoLevels });
+    this.rgba = out.rgba;
+    this.lightness = out.l;
+    this.adjustKey = key;
+    this.memo.clear();
   }
 
   /** Sets the AI line drawing (white paper = 1, ink = 0), already at image size. */
@@ -127,13 +147,36 @@ export class Pipeline {
 
   render(s: RenderSettings): RenderResult {
     const { w, h } = this;
+    this.adjust(s);
     const values = this.bands(s);
     this.lastBands = values.bands;
-    const result: RenderResult = { w, h, rgba: new Uint8ClampedArray(w * h * 4), hist: values.hist, values: values.info, needsAi: false };
+    const result: RenderResult = { w, h, rgba: new Uint8ClampedArray(w * h * 4), hist: values.hist, values: values.info, needsAi: false, colors: null };
     const out = result.rgba;
 
     if (s.view === 'photo') {
       const sq = this.squintSigma(s.squint);
+      if (s.simpleColors) {
+        const k = Math.max(2, Math.min(12, Math.round(s.colorCount)));
+        const groups = this.memo.get(`CG:${k}:${sq.toFixed(2)}:${s.simplify}`, () => {
+          const src = this.memo.get(`RGB:${sq.toFixed(2)}`, () => blurRgba(this.rgba, w, h, sq));
+          const minArea = Math.round(Math.pow(s.simplify / 100, 2) * w * h * 0.003);
+          return colorGroups(src, w, h, k, minArea);
+        });
+        const grays = groups.swatches.map((c) => lightnessToGray(c.lightness));
+        for (let i = 0, j = 0; i < groups.map.length; i++, j += 4) {
+          const c = groups.swatches[groups.map[i]];
+          if (s.color) {
+            out[j] = c.r;
+            out[j + 1] = c.g;
+            out[j + 2] = c.b;
+          } else {
+            out[j] = out[j + 1] = out[j + 2] = grays[groups.map[i]];
+          }
+          out[j + 3] = 255;
+        }
+        result.colors = groups.swatches;
+        return result;
+      }
       if (s.color) {
         const src = this.memo.get(`RGB:${sq.toFixed(2)}`, () => blurRgba(this.rgba, w, h, sq));
         out.set(src);

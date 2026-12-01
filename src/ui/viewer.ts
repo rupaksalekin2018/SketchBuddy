@@ -1,7 +1,27 @@
 import type { GuideSettings } from '../settings';
 import { h } from './dom';
 
-export type Tool = 'move' | 'eyedropper' | 'crop';
+export type Tool = 'move' | 'eyedropper' | 'crop' | 'measure';
+
+/** A line in image pixels. */
+export interface Line {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export function lineLength(l: Line): number {
+  return Math.hypot(l.x2 - l.x1, l.y2 - l.y1);
+}
+
+/** Angle of a line from the horizontal, 0° to 180°, counter-clockwise. */
+export function lineAngle(l: Line): number {
+  let a = (Math.atan2(-(l.y2 - l.y1), l.x2 - l.x1) * 180) / Math.PI;
+  if (a < 0) a += 180;
+  if (a >= 180) a -= 180;
+  return a;
+}
 
 export interface DrawingOverlay {
   canvas: HTMLCanvasElement;
@@ -53,6 +73,12 @@ export class Viewer {
   private drawingCanvas = h('canvas', { class: 'drawing', 'aria-hidden': 'true' });
   private guides = document.createElementNS(SVG, 'svg');
   private cropBox = h('div', { class: 'crop-box', hidden: true });
+  private measureSvg = document.createElementNS(SVG, 'svg');
+  private measureLabel = h('div', { class: 'measure-label', hidden: true });
+  measureLine: Line | null = null;
+  unitLine: Line | null = null;
+  private measureStart: { x: number; y: number } | null = null;
+  private lastTap = { time: 0, x: 0, y: 0 };
   w = 0;
   h = 0;
   scale = 1;
@@ -63,16 +89,24 @@ export class Viewer {
   comparePercent = 0;
   private crop = { x: 0, y: 0, w: 0, h: 0 };
   private pointers = new Map<number, { x: number; y: number }>();
-  private gesture: { kind: 'pan' | 'pinch'; startX: number; startY: number; tx: number; ty: number; dist: number; scale: number; moved: boolean } | null = null;
+  private gesture: { kind: 'pan' | 'pinch' | 'measure'; startX: number; startY: number; tx: number; ty: number; dist: number; scale: number; moved: boolean } | null = null;
 
   onPick: (x: number, y: number, clientX: number, clientY: number) => void = () => {};
   onZoom: (scale: number) => void = () => {};
   onCompare: (percent: number) => void = () => {};
+  /** Mouse moves over the image (only with the eyedropper). */
+  onHover: (x: number, y: number) => void = () => {};
+  /** A measure line is finished. */
+  onMeasure: (line: Line) => void = () => {};
+  /** Text for the measure label. */
+  measureText: (line: Line) => string = (l) => `${Math.round(lineLength(l))} px`;
 
   constructor(readonly root: HTMLElement) {
     this.guides.setAttribute('class', 'guides');
     this.guides.setAttribute('aria-hidden', 'true');
-    this.stage.append(this.canvas, this.drawingCanvas, this.compareCanvas, this.guides, this.compareHandle, this.cropBox);
+    this.measureSvg.setAttribute('class', 'measure');
+    this.measureSvg.setAttribute('aria-hidden', 'true');
+    this.stage.append(this.canvas, this.drawingCanvas, this.compareCanvas, this.guides, this.measureSvg, this.measureLabel, this.compareHandle, this.cropBox);
     for (const pos of ['nw', 'ne', 'sw', 'se']) this.cropBox.append(h('span', { class: `crop-handle ${pos}`, 'data-pos': pos }));
     root.prepend(this.stage);
     this.drawingCanvas.hidden = true;
@@ -95,6 +129,9 @@ export class Viewer {
     }
     this.stage.style.width = `${w}px`;
     this.stage.style.height = `${h}px`;
+    this.measureSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    this.measureSvg.setAttribute('width', String(w));
+    this.measureSvg.setAttribute('height', String(h));
     this.guides.setAttribute('viewBox', `0 0 ${w} ${h}`);
     this.guides.setAttribute('width', String(w));
     this.guides.setAttribute('height', String(h));
@@ -195,7 +232,53 @@ export class Viewer {
   private apply(): void {
     this.stage.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.scale})`;
     this.stage.style.setProperty('--inv-scale', String(1 / this.scale));
+    for (const dot of this.measureSvg.querySelectorAll('circle')) dot.setAttribute('r', String(4 / this.scale));
     this.onZoom(this.scale);
+  }
+
+  private clampToImage(p: { x: number; y: number }): { x: number; y: number } {
+    return { x: Math.max(0, Math.min(this.w, p.x)), y: Math.max(0, Math.min(this.h, p.y)) };
+  }
+
+  /** Draws the measure line and the unit line. */
+  drawMeasure(): void {
+    this.measureSvg.replaceChildren();
+    const add = (l: Line, cls: string) => {
+      const line = document.createElementNS(SVG, 'line');
+      line.setAttribute('x1', String(l.x1));
+      line.setAttribute('y1', String(l.y1));
+      line.setAttribute('x2', String(l.x2));
+      line.setAttribute('y2', String(l.y2));
+      line.setAttribute('vector-effect', 'non-scaling-stroke');
+      line.setAttribute('class', cls);
+      this.measureSvg.append(line);
+      for (const [x, y] of [
+        [l.x1, l.y1],
+        [l.x2, l.y2],
+      ]) {
+        const dot = document.createElementNS(SVG, 'circle');
+        dot.setAttribute('cx', String(x));
+        dot.setAttribute('cy', String(y));
+        dot.setAttribute('r', String(4 / this.scale));
+        dot.setAttribute('class', cls);
+        this.measureSvg.append(dot);
+      }
+    };
+    if (this.unitLine) add(this.unitLine, 'unit');
+    if (this.measureLine) add(this.measureLine, 'current');
+    const l = this.measureLine;
+    this.measureLabel.hidden = !l;
+    if (l) {
+      this.measureLabel.textContent = this.measureText(l);
+      this.measureLabel.style.left = `${(l.x1 + l.x2) / 2}px`;
+      this.measureLabel.style.top = `${(l.y1 + l.y2) / 2}px`;
+    }
+  }
+
+  clearMeasure(all: boolean): void {
+    this.measureLine = null;
+    if (all) this.unitLine = null;
+    this.drawMeasure();
   }
 
   /** Page point to image pixel. */
@@ -216,14 +299,30 @@ export class Viewer {
       el.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.startGesture();
+      if (this.tool === 'measure' && this.pointers.size === 1 && this.gesture) {
+        this.gesture.kind = 'measure';
+        this.measureStart = this.toImage(e.clientX, e.clientY);
+      }
     });
     el.addEventListener('pointermove', (e) => {
-      if (!this.pointers.has(e.pointerId)) return;
+      if (!this.pointers.has(e.pointerId)) {
+        if (this.tool === 'eyedropper' && e.pointerType === 'mouse' && e.buttons === 0) {
+          const p = this.toImage(e.clientX, e.clientY);
+          if (p.x >= 0 && p.y >= 0 && p.x < this.w && p.y < this.h) this.onHover(p.x, p.y);
+        }
+        return;
+      }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const g = this.gesture;
       if (!g) return;
       const pts = [...this.pointers.values()];
       const r = el.getBoundingClientRect();
+      if (g.kind === 'measure' && this.measureStart) {
+        const p = this.clampToImage(this.toImage(e.clientX, e.clientY));
+        this.measureLine = { x1: this.measureStart.x, y1: this.measureStart.y, x2: p.x, y2: p.y };
+        this.drawMeasure();
+        return;
+      }
       if (g.kind === 'pan') {
         const dx = pts[0].x - g.startX;
         const dy = pts[0].y - g.startY;
@@ -253,9 +352,24 @@ export class Viewer {
       if (!this.pointers.has(e.pointerId)) return;
       const g = this.gesture;
       this.pointers.delete(e.pointerId);
+      if (g && g.kind === 'measure') {
+        this.measureStart = null;
+        if (this.measureLine && lineLength(this.measureLine) > 3) this.onMeasure(this.measureLine);
+      }
       if (g && g.kind === 'pan' && !g.moved && e.type === 'pointerup' && this.tool === 'eyedropper') {
         const p = this.toImage(e.clientX, e.clientY);
         this.onPick(p.x, p.y, e.clientX, e.clientY);
+      }
+      // Double-tap on a touch screen fits the image (a mouse uses the dblclick event).
+      if (g && g.kind === 'pan' && !g.moved && e.type === 'pointerup' && e.pointerType === 'touch' && this.pointers.size === 0) {
+        const now = performance.now();
+        const near = Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 30;
+        if (now - this.lastTap.time < 350 && near && this.tool === 'move') {
+          this.fit();
+          this.lastTap.time = 0;
+        } else {
+          this.lastTap = { time: now, x: e.clientX, y: e.clientY };
+        }
       }
       this.startGesture();
     };

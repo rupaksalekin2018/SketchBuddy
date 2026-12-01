@@ -8,7 +8,7 @@
 > - It changes a photo into a line drawing or a shaded sketch.
 > - All work happens on your device. The app does not send photos to a server.
 >
-> **Status (1 December 2026):** Version 1 is built. All items with ☑ are done.
+> **Status (1 December 2026):** Version 1.1 is built. All items with ☑ are done.
 
 ---
 
@@ -52,7 +52,7 @@ Source: valuestudy.app/en/features (checked on 1 December 2026).
 | ☑ | **Toggle Outlines** | Shows or hides lines around each tone shape. |
 | ☑ | **Eyedropper** | Tap the photo. The app shows the value as a percent. |
 | ☑ | **Toggle Color** | Switches between color and grayscale. |
-| ☑ | **Flip Image** | Mirrors the photo left to right. You see errors more easily. |
+| ☑ | **Flip Image** | Mirrors the photo left to right. You see mistakes more clearly. |
 | ☑ | **Gallery** | Saves your studies. You can open them again later. |
 | ☑ | **Export** | Saves a study as an image file. |
 | ☑ | **Languages** | The original has 14 languages. Sketch Buddy uses English only (your decision). |
@@ -214,6 +214,17 @@ Each phase ends with a working app that you can use.
 - ☑ Keyboard use and screen reader labels.
 - ☑ Check speed with large photos (12 MP or more).
 - ☑ Write the user guide in plain English.
+
+### Phase 8 — Version 1.1 (done)
+
+- ☑ Adjust photo: exposure, contrast, auto levels.
+- ☑ Simple colors (2 to 12 colors).
+- ☑ Measure tool with angle, length and unit.
+- ☑ Live value under the mouse.
+- ☑ Undo and redo.
+- ☑ Photo sets, and the timer opens the next photo.
+- ☑ Welcome window, settings, install button, update message.
+- ☑ README and guides follow ASD-STE100. A checker tests them.
 
 ### Later (ideas)
 

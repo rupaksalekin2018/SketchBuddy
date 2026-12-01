@@ -21,7 +21,7 @@
         <button type="button" class="btn" id="btn-camera" title="Take a photo"></button>
         <button type="button" class="btn" id="btn-gallery" title="Your saved studies"></button>
         <button type="button" class="btn" id="btn-learn" title="Short lessons"></button>
-        <button type="button" class="btn icon-only" id="btn-help" title="Help and keyboard keys (?)"></button>
+        <button type="button" class="btn icon-only" id="btn-help" title="Help, settings and keyboard keys (?)"></button>
         <button type="button" class="btn icon-only" id="btn-focus" title="Focus mode: show only the image (M)"></button>
       </nav>
     </header>
@@ -30,6 +30,8 @@
       <section class="viewer" id="viewer" aria-label="Image">
         <div class="viewer-ui toolbar" role="toolbar" aria-label="Image tools" id="toolbar"></div>
         <div class="viewer-ui crop-bar" id="crop-bar" hidden></div>
+        <div class="viewer-ui crop-bar measure-bar" id="measure-bar" hidden></div>
+        <div class="viewer-ui set-nav" id="set-nav" role="group" aria-label="Photo set" hidden></div>
         <div class="viewer-ui busy" id="busy" hidden><span class="spinner" aria-hidden="true"></span><span>Working…</span></div>
         <div class="viewer-ui probe" id="probe" hidden></div>
         <div class="viewer-ui focus-exit" id="focus-exit" hidden></div>
@@ -45,14 +47,17 @@
     <footer class="status">
       <span id="status-size"></span>
       <span id="status-zoom"></span>
+      <span id="status-value"></span>
       <span id="status-msg" role="status" aria-live="polite"></span>
     </footer>
 
     <dialog id="dlg-gallery" class="dialog wide" aria-labelledby="dlg-gallery-title"></dialog>
     <dialog id="dlg-learn" class="dialog wide" aria-labelledby="dlg-learn-title"></dialog>
     <dialog id="dlg-help" class="dialog" aria-labelledby="dlg-help-title"></dialog>
+    <dialog id="dlg-welcome" class="dialog" aria-labelledby="dlg-welcome-title"></dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
 
-    <input type="file" id="file-photo" accept="image/*" hidden />
+    <input type="file" id="file-photo" accept="image/*" multiple hidden />
     <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
     <input type="file" id="file-drawing" accept="image/*" hidden />
 

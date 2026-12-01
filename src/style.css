@@ -381,6 +381,113 @@ body {
   box-shadow: var(--shadow);
   white-space: nowrap;
 }
+.measure-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100% - 20px);
+  white-space: normal;
+}
+.measure-info {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stage .measure {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.measure line {
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+.measure line.current {
+  stroke: #ffd60a;
+}
+.measure line.unit {
+  stroke: #30d5ff;
+  stroke-dasharray: 8 6;
+}
+.measure circle.current {
+  fill: #ffd60a;
+  stroke: #000;
+}
+.measure circle.unit {
+  fill: #30d5ff;
+}
+.measure-label {
+  position: absolute;
+  /* Scale first, so the label keeps the same size on screen at every zoom. */
+  transform: scale(var(--inv-scale, 1)) translate(-50%, calc(-100% - 10px));
+  transform-origin: 0 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.8);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.viewer[data-tool='measure'] {
+  cursor: crosshair;
+}
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#status-value {
+  font-variant-numeric: tabular-nums;
+}
+.set-nav {
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.set-count {
+  min-width: 52px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  max-width: calc(100vw - 24px);
+}
+.settings {
+  display: grid;
+  gap: 4px;
+}
+.big-steps li {
+  font-size: 1.05rem;
+  margin: 10px 0;
+}
+:root[data-text='large'] {
+  font-size: 18px;
+}
+body.no-hints .hint {
+  display: none;
+}
 .busy {
   right: 12px;
   bottom: 12px;
@@ -1067,14 +1174,15 @@ body.flash .viewer {
     border-left: 0;
     border-top: 1px solid var(--border);
   }
+  /* All 6 tabs fit in one row, so no tab is hidden. */
   .tabs {
-    grid-template-columns: repeat(6, auto);
-    overflow-x: auto;
-    padding: 6px 8px;
-    scrollbar-width: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 4px;
   }
   .tabs [role='tab'] {
-    padding: 0 10px;
+    padding: 0 2px;
+    font-size: 0.85rem;
   }
   .learn {
     grid-template-columns: 1fr;
@@ -1096,6 +1204,13 @@ body.flash .viewer {
   .brand span:last-child {
     display: none;
   }
+  /* When the timer shows, hide the logo so all top buttons fit. */
+  .topbar:has(.timer-chip:not([hidden])) .brand {
+    display: none;
+  }
+  .top-actions .btn:not(.primary) {
+    width: 38px;
+  }
   .top-actions .btn.primary .label {
     font-size: 0.9rem;
   }
@@ -1106,7 +1221,12 @@ body.flash .viewer {
     width: 36px;
     height: 36px;
   }
-  .tool.zoom-btn,
+  .set-nav {
+    top: 58px;
+    bottom: auto;
+    left: 10px;
+  }
+  .tool.wide-only,
   .toolbar .sep,
   #btn-focus {
     display: none;
@@ -1132,5 +1252,12 @@ body.flash .viewer {
   .status,
   .viewer-ui {
     display: none !important;
+  }
+}
+
+/* Very small phones (for example 320 px wide) */
+@media (max-width: 360px) {
+  .tabs [role='tab'] {
+    font-size: 0.75rem;
   }
 }

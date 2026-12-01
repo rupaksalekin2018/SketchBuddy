@@ -34,7 +34,7 @@ import { gallery, loadPrefs, savePrefs, type Study } from './storage';
 import { beep, Timer } from './timer';
 import { $, button, h, more, section, segmented, slider, toggle, type Control } from './ui/dom';
 import { icons } from './ui/icons';
-import { Viewer, type DrawingOverlay } from './ui/viewer';
+import { lineAngle, lineLength, Viewer, type DrawingOverlay, type Line } from './ui/viewer';
 
 // ---------- State ----------
 
@@ -48,6 +48,14 @@ interface Prefs {
   sound: boolean;
   exportGuides: boolean;
   timerSeconds: number;
+  /** Go to the next photo of the photo set when the timer ends. */
+  autoNext: boolean;
+  theme: 'auto' | 'light' | 'dark';
+  textSize: 'normal' | 'large';
+  /** Show the grey help text under the controls. */
+  hints: boolean;
+  /** The welcome window was shown. */
+  welcomed: boolean;
 }
 
 const DEFAULT_PREFS: Prefs = {
@@ -58,6 +66,11 @@ const DEFAULT_PREFS: Prefs = {
   sound: true,
   exportGuides: true,
   timerSeconds: 60,
+  autoNext: true,
+  theme: 'auto',
+  textSize: 'normal',
+  hints: true,
+  welcomed: false,
 };
 
 const prefs: Prefs = loadPrefs(structuredClone(DEFAULT_PREFS));
@@ -106,6 +119,7 @@ const engine = new Engine(
     viewer.showResult(result.rgba, result.w, result.h);
     updateValueViews();
     updateAiNote();
+    updateColorGroups();
   },
   (message) => {
     busy.hidden = true;
@@ -127,7 +141,56 @@ function persist(): void {
   saveTimer = window.setTimeout(() => savePrefs(prefs), 300);
 }
 
-function setRender(patch: Partial<RenderSettings>): void {
+// ---------- Undo and redo ----------
+
+type Snapshot = { render: RenderSettings; guides: GuideSettings };
+const past: Snapshot[] = [];
+const future: Snapshot[] = [];
+let lastRecord = 0;
+const snapshot = (): Snapshot => structuredClone({ render: prefs.render, guides: prefs.guides });
+
+/** Saves the settings before a change. Fast changes (a slider drag) become one step. */
+function record(): void {
+  const now = performance.now();
+  if (now - lastRecord > 800) {
+    past.push(snapshot());
+    if (past.length > 100) past.shift();
+    future.length = 0;
+    updateUndoButtons();
+  }
+  lastRecord = now;
+}
+
+function restore(s: Snapshot): void {
+  Object.assign(prefs.render, s.render);
+  Object.assign(prefs.guides, s.guides);
+  viewer.setGuides(prefs.guides);
+  persist();
+  syncAll();
+  render();
+  updateUndoButtons();
+}
+
+function undo(): void {
+  const s = past.pop();
+  if (!s) return say('There is nothing to undo.');
+  future.push(snapshot());
+  lastRecord = 0;
+  restore(s);
+  say('Undo.');
+}
+
+function redo(): void {
+  const s = future.pop();
+  if (!s) return say('There is nothing to redo.');
+  past.push(snapshot());
+  lastRecord = 0;
+  restore(s);
+  say('Redo.');
+}
+
+function setRender(patch: Partial<RenderSettings>, track = true): void {
+  if (track) record();
   Object.assign(prefs.render, patch);
   persist();
   syncAll();
@@ -135,6 +198,7 @@ function setRender(patch: Partial<RenderSettings>): void {
 }
 
 function setGuides(patch: Partial<GuideSettings>): void {
+  record();
   Object.assign(prefs.guides, patch);
   persist();
   viewer.setGuides(prefs.guides);
@@ -146,7 +210,7 @@ async function useOriginal(canvas: HTMLCanvasElement, name: string): Promise<voi
   photoName = name;
   edits = structuredClone(NO_EDITS);
   stepIndex = -1;
-  setRender({ highlight: -1 });
+  setRender({ highlight: -1 }, false);
   await rebuild(true);
   say(`Opened: ${name}`);
 }
@@ -180,6 +244,39 @@ async function openFile(file: File | Blob | null | undefined, name?: string): Pr
   }
 }
 
+// ---------- Photo set (many photos) ----------
+
+let photoSet: File[] = [];
+let photoIndex = 0;
+const setNav = $('#set-nav');
+const setCount = h('span', { class: 'set-count', 'aria-live': 'polite' });
+
+/** Opens one photo, or a photo set if there are 2 or more photos. */
+async function openFiles(list: FileList | File[] | null | undefined): Promise<void> {
+  const files = [...(list ?? [])].filter((f) => !f.type || f.type.startsWith('image/'));
+  if (!files.length) {
+    if (list && list.length) say('These files are not images. Choose JPG, PNG, WebP or HEIC photos.');
+    return;
+  }
+  photoSet = files.length > 1 ? files : [];
+  photoIndex = 0;
+  updateSetNav();
+  await openFile(files[0]);
+  if (photoSet.length) say(`Opened ${photoSet.length} photos. Use the arrows (or the ← and → keys) to change the photo.`);
+}
+
+async function goPhoto(delta: number): Promise<void> {
+  if (photoSet.length < 2) return;
+  photoIndex = (photoIndex + delta + photoSet.length) % photoSet.length;
+  updateSetNav();
+  await openFile(photoSet[photoIndex]);
+}
+
+function updateSetNav(): void {
+  setNav.hidden = photoSet.length < 2;
+  setCount.textContent = `${photoIndex + 1} / ${photoSet.length}`;
+}
+
 // ---------- Top bar ----------
 
 $('#logo').innerHTML = icons.logo;
@@ -193,10 +290,13 @@ const filePhoto = $('#file-photo') as HTMLInputElement;
 const fileCamera = $('#file-camera') as HTMLInputElement;
 const fileDrawing = $('#file-drawing') as HTMLInputElement;
 filePhoto.addEventListener('change', () => {
-  void openFile(filePhoto.files?.[0]);
+  const files = [...(filePhoto.files ?? [])];
   filePhoto.value = '';
+  void openFiles(files);
 });
 fileCamera.addEventListener('change', () => {
+  photoSet = [];
+  updateSetNav();
   void openFile(fileCamera.files?.[0], 'Camera photo');
   fileCamera.value = '';
 });
@@ -204,7 +304,7 @@ labelButton('#btn-open', icons.open, 'Open photo', () => filePhoto.click());
 labelButton('#btn-camera', icons.camera, 'Camera', () => fileCamera.click());
 labelButton('#btn-gallery', icons.gallery, 'Gallery', () => void openGallery());
 labelButton('#btn-learn', icons.learn, 'Learn', () => openLearn());
-labelButton('#btn-help', icons.help, 'Help', () => openHelp());
+labelButton('#btn-help', icons.help, 'Help and settings', () => openHelp());
 labelButton('#btn-focus', icons.focus, 'Focus mode', () => setFocus(true));
 
 function setFocus(on: boolean): void {
@@ -238,14 +338,15 @@ function toolButton(icon: string, label: string, onClick: () => void, key?: stri
   b.addEventListener('click', onClick);
   return b;
 }
-/** Buttons that are hidden on phones (the same action is in a panel tab, or pinch to zoom). */
-function zoomButton(b: HTMLButtonElement): HTMLButtonElement {
-  b.classList.add('zoom-btn');
+/** Buttons that are hidden on phones. The same action is in a panel tab, or you can pinch to zoom. */
+function wideOnly(b: HTMLButtonElement): HTMLButtonElement {
+  b.classList.add('wide-only');
   return b;
 }
 const eyedropperBtn = toolButton(icons.eyedropper, 'Eyedropper: click the image to read a value', () => setEyedropper(viewer.tool !== 'eyedropper'), 'I');
 function setEyedropper(on: boolean): void {
   if (viewer.tool === 'crop') return;
+  if (on) setMeasure(false);
   viewer.setTool(on ? 'eyedropper' : 'move');
   eyedropperBtn.setAttribute('aria-pressed', String(on));
   if (on) say('Eyedropper is on. Click the image to read a value.');
@@ -253,18 +354,122 @@ function setEyedropper(on: boolean): void {
 }
 eyedropperBtn.setAttribute('aria-pressed', 'false');
 
+const measureBtn = toolButton(icons.ruler, 'Measure: drag on the image to measure an angle and a length', () => setMeasure(viewer.tool !== 'measure'), 'K');
+measureBtn.setAttribute('aria-pressed', 'false');
+const undoBtn = toolButton(icons.undo, 'Undo', () => undo(), 'Ctrl+Z');
+const redoBtn = toolButton(icons.redo, 'Redo', () => redo(), 'Ctrl+Y');
+function updateUndoButtons(): void {
+  undoBtn.disabled = past.length === 0;
+  redoBtn.disabled = future.length === 0;
+}
+
 toolbar.append(
   viewSwitch.el,
   h('span', { class: 'sep' }),
   eyedropperBtn,
-  zoomButton(toolButton(icons.zoomOut, 'Zoom out', () => viewer.zoomBy(1 / 1.25), '−')),
-  toolButton(icons.fit, 'Fit to screen', () => viewer.fit(), '0'),
-  zoomButton(toolButton(icons.zoomIn, 'Zoom in', () => viewer.zoomBy(1.25), '+')),
+  measureBtn,
+  wideOnly(toolButton(icons.zoomOut, 'Zoom out', () => viewer.zoomBy(1 / 1.25), '−')),
+  wideOnly(toolButton(icons.fit, 'Fit to screen', () => viewer.fit(), '0')),
+  wideOnly(toolButton(icons.zoomIn, 'Zoom in', () => viewer.zoomBy(1.25), '+')),
   h('span', { class: 'sep' }),
-  toolButton(icons.flipH, 'Flip left to right', () => void flip('h'), 'F'),
-  toolButton(icons.rotate, 'Rotate 90°', () => void rotate(), 'R'),
-  zoomButton(toolButton(icons.crop, 'Crop', () => startCrop())),
+  wideOnly(toolButton(icons.flipH, 'Flip left to right', () => void flip('h'), 'F')),
+  wideOnly(toolButton(icons.rotate, 'Rotate 90°', () => void rotate(), 'R')),
+  wideOnly(toolButton(icons.crop, 'Crop', () => startCrop())),
+  h('span', { class: 'sep' }),
+  undoBtn,
+  redoBtn,
 );
+updateUndoButtons();
+
+{
+  const prev = toolButton(icons.prev, 'Previous photo', () => void goPhoto(-1), '←');
+  const next = toolButton(icons.next, 'Next photo', () => void goPhoto(1), '→');
+  setNav.append(prev, setCount, next);
+}
+
+// ---------- Measure ----------
+
+const measureBar = $('#measure-bar');
+const measureInfo = h('span', { class: 'measure-info' }, 'Drag on the image to measure.');
+let unitLength = 0;
+
+function describeLine(l: Line): string {
+  const angle = lineAngle(l);
+  const len = lineLength(l);
+  const size = unitLength > 0 ? `${(len / unitLength).toFixed(2)} units` : `${((len / Math.max(1, viewer.w)) * 100).toFixed(1)}% of the width`;
+  const near = (a: number) => Math.abs(angle - a) < 1.5;
+  const dir = near(0) || near(180) ? ' (horizontal)' : near(90) ? ' (vertical)' : '';
+  return `${Math.round(angle)}°${dir} · ${size}`;
+}
+viewer.measureText = describeLine;
+viewer.onMeasure = (l) => {
+  measureInfo.textContent = describeLine(l);
+  say(`Angle ${Math.round(lineAngle(l))}°. Length ${describeLine(l).split(' · ')[1]}.`);
+};
+
+measureBar.append(
+  measureInfo,
+  button(
+    'Use as unit',
+    () => {
+      if (!viewer.measureLine) return say('Draw a line first. Then click "Use as unit".');
+      viewer.unitLine = viewer.measureLine;
+      unitLength = lineLength(viewer.measureLine);
+      viewer.measureLine = null;
+      viewer.drawMeasure();
+      measureInfo.textContent = 'Unit is set. Measure other lengths now.';
+      say('The unit is set. Other lengths show as a number of units.');
+    },
+    { cls: 'small', title: 'Use this length as 1 unit. For example, the height of the head.' },
+  ),
+  button(
+    'Clear',
+    () => {
+      unitLength = 0;
+      viewer.clearMeasure(true);
+      measureInfo.textContent = 'Drag on the image to measure.';
+    },
+    { icon: icons.trash, cls: 'small' },
+  ),
+  button('Done', () => setMeasure(false), { icon: icons.check, cls: 'small primary' }),
+);
+
+function setMeasure(on: boolean): void {
+  if (viewer.tool === 'crop') return;
+  if (on && viewer.tool === 'eyedropper') setEyedropper(false);
+  viewer.setTool(on ? 'measure' : 'move');
+  measureBtn.setAttribute('aria-pressed', String(on));
+  measureBar.hidden = !on;
+  if (on) say('Measure is on. Drag on the image to draw a line.');
+  else {
+    // "Done" removes all lines and the unit.
+    unitLength = 0;
+    viewer.clearMeasure(true);
+    measureInfo.textContent = 'Drag on the image to measure.';
+  }
+}
+
+// ---------- Live value under the mouse ----------
+
+let hoverBusy = false;
+let hoverNext: { x: number; y: number } | null = null;
+viewer.onHover = (x, y) => {
+  hoverNext = { x, y };
+  if (hoverBusy) return;
+  hoverBusy = true;
+  void (async () => {
+    while (hoverNext) {
+      const p = hoverNext;
+      hoverNext = null;
+      const probe = await engine.probe(p.x, p.y);
+      if (probe && viewer.tool === 'eyedropper') {
+        const n = last?.values.n ?? 0;
+        $('#status-value').textContent = `Value ${valuePercent(probe.lightness)}%${n && probe.band >= 0 ? ` · Tone ${probe.band + 1} of ${n}` : ''}`;
+      }
+    }
+    hoverBusy = false;
+  })();
+};
 
 function setView(v: View): void {
   setRender({ view: v });
@@ -358,11 +563,15 @@ window.addEventListener('drop', (e) => {
   e.preventDefault();
   dragDepth = 0;
   dropHint.hidden = true;
-  void openFile(e.dataTransfer?.files?.[0]);
+  void openFiles(e.dataTransfer?.files);
 });
 window.addEventListener('paste', (e) => {
   const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'));
-  if (item) void openFile(item.getAsFile(), 'Pasted image');
+  if (item) {
+    photoSet = [];
+    updateSetNav();
+    void openFile(item.getAsFile(), 'Pasted image');
+  }
 });
 
 // ---------- Panel tabs ----------
@@ -428,26 +637,62 @@ const compareSlider = slider({
   onInput: (v) => viewer.setCompare(v),
 });
 
+/** A list of colors. Each row shows the color, its value as gray, and its area. */
+function swatchRows(swatches: Swatch[]): HTMLElement[] {
+  return swatches.map((s) => {
+    const g = lightnessToGray(s.lightness);
+    return h(
+      'div',
+      { class: 'swatch-row' },
+      h('span', { class: 'chip big', style: `background:${s.hex}`, title: s.hex }),
+      h('span', { class: 'chip big', style: `background: rgb(${g},${g},${g})`, title: 'Value of this color' }),
+      h('span', {}, h('b', {}, `Value ${valuePercent(s.lightness)}%`), h('small', {}, ` · ${Math.round(s.share * 100)}% of the photo`)),
+    );
+  });
+}
+
 const paletteEl = h('div', { class: 'palette' });
 async function findColors(): Promise<void> {
   if (!working) return;
-  const swatches: Swatch[] = await engine.palette(6);
-  paletteEl.replaceChildren(
-    ...swatches.map((s) => {
-      const g = lightnessToGray(s.lightness);
-      return h(
-        'div',
-        { class: 'swatch-row' },
-        h('span', { class: 'chip big', style: `background:${s.hex}`, title: s.hex }),
-        h('span', { class: 'chip big', style: `background: rgb(${g},${g},${g})`, title: 'Value of this color' }),
-        h('span', {}, h('b', {}, `Value ${valuePercent(s.lightness)}%`), h('small', {}, ` · ${Math.round(s.share * 100)}% of the photo`)),
-      );
-    }),
-  );
+  paletteEl.replaceChildren(...swatchRows(await engine.palette(6)));
 }
+
+const colorGroupsEl = h('div', { class: 'palette' });
+function updateColorGroups(): void {
+  colorGroupsEl.replaceChildren(...(last?.colors ? swatchRows(last.colors) : []));
+}
+
 
 tabBodies.get('photo')!.append(
   section('Color', null, bind(toggle('Show color', prefs.render.color, (v) => setRender({ color: v }), 'Turn off to see only light and dark (key C).'), () => prefs.render.color)),
+  section(
+    'Adjust photo',
+    'Use these when the photo is too dark, too light or flat. They change every view.',
+    bind(
+      toggle('Auto levels', prefs.render.autoLevels, (v) => setRender({ autoLevels: v }), 'Makes the darkest part black and the lightest part white.'),
+      () => prefs.render.autoLevels,
+    ),
+    bind(
+      slider({ label: 'Exposure', min: -50, max: 50, value: prefs.render.exposure, format: (v) => (v > 0 ? `+${v}` : String(v)), hint: 'Makes the photo lighter or darker.', onInput: (v) => setRender({ exposure: v }) }),
+      () => prefs.render.exposure,
+    ),
+    bind(
+      slider({ label: 'Contrast', min: -50, max: 50, value: prefs.render.contrast, format: (v) => (v > 0 ? `+${v}` : String(v)), hint: 'More contrast makes the values easier to see.', onInput: (v) => setRender({ contrast: v }) }),
+      () => prefs.render.contrast,
+    ),
+    button('Reset adjustments', () => setRender({ exposure: 0, contrast: 0, autoLevels: false }), { icon: icons.reset, cls: 'quiet' }),
+  ),
+  section(
+    'Simple colors',
+    'Shows only a few main colors. Painters use this to see the color shapes.',
+    bind(toggle('Simple colors', prefs.render.simpleColors, (v) => setRender({ simpleColors: v, view: 'photo' })), () => prefs.render.simpleColors),
+    bind(
+      slider({ label: 'Number of colors', min: 2, max: 12, value: prefs.render.colorCount, onInput: (v) => setRender({ colorCount: v, simpleColors: true, view: 'photo' }) }),
+      () => prefs.render.colorCount,
+    ),
+    h('p', { class: 'hint small' }, 'The "Simplify shapes" slider in the Values tab also removes small color spots.'),
+    colorGroupsEl,
+  ),
   section(
     'Squint',
     'Blurs small details, so you see the big shapes. It works in every view.',
@@ -849,10 +1094,15 @@ const timer = new Timer(
     startBtn.innerHTML = `${t.running ? icons.pause : icons.play}<span>${t.running ? 'Pause' : 'Start'}</span>`;
   },
   () => {
-    say('Time is up. Put down your pencil.');
     if (prefs.sound) beep();
     document.body.classList.add('flash');
     setTimeout(() => document.body.classList.remove('flash'), 900);
+    if (prefs.autoNext && photoSet.length > 1) {
+      say('Time is up. Here is the next photo.');
+      void goPhoto(1).then(() => timer.start());
+    } else {
+      say('Time is up. Put down your pencil.');
+    }
   },
 );
 timer.set(prefs.timerSeconds);
@@ -940,6 +1190,19 @@ tabBodies.get('practice')!.append(
       }),
       () => prefs.sound,
     ),
+    bind(
+      toggle(
+        'Next photo when the time ends',
+        prefs.autoNext,
+        (v) => {
+          prefs.autoNext = v;
+          persist();
+        },
+        'Open 2 or more photos first. This is good for gesture practice.',
+      ),
+      () => prefs.autoNext,
+    ),
+    button('Open photos for practice', () => filePhoto.click(), { icon: icons.open, title: 'Choose 2 or more photos' }),
   ),
   section('Check my drawing', 'Put a photo of your drawing over the reference. Then find the differences.', button('Open my drawing', () => fileDrawing.click(), { icon: icons.open }), overlayControls),
   section('Focus mode', 'Hides all buttons. Shows only the image.', button('Start focus mode', () => setFocus(true), { icon: icons.focus })),
@@ -1076,6 +1339,18 @@ async function openGallery(): Promise<void> {
     grid.append(h('p', { class: 'empty' }, 'No studies yet. Open the Save tab and click "Save to Gallery".'));
     return;
   }
+  if (items.length > 1) {
+    grid.before(
+      button(
+        'Use all as a photo set',
+        () => {
+          dlg.close();
+          void openFiles(items.map((s) => new File([s.image], s.name, { type: s.image.type || 'image/jpeg' })));
+        },
+        { icon: icons.gallery, cls: 'small', title: 'Use the timer to go from photo to photo' },
+      ),
+    );
+  }
   for (const s of items) {
     const url = URL.createObjectURL(s.thumb);
     const card = h(
@@ -1146,6 +1421,10 @@ const KEYS: [string, string][] = [
   ['L', 'Outlines on or off'],
   ['N', 'Notan on or off'],
   ['I', 'Eyedropper on or off'],
+  ['K', 'Measure on or off'],
+  ['← and →', 'Previous or next photo (photo set)'],
+  ['Ctrl + Z', 'Undo (⌘ + Z on a Mac)'],
+  ['Ctrl + Y', 'Redo (⌘ + Shift + Z on a Mac)'],
   ['+ and −', 'Zoom in or out'],
   ['0', 'Fit the image to the screen'],
   ['T', 'Start or pause the timer'],
@@ -1154,12 +1433,125 @@ const KEYS: [string, string][] = [
   ['?', 'This help'],
 ];
 
+// ---------- Look and settings ----------
+
+function applyLook(): void {
+  const root = document.documentElement;
+  if (prefs.theme === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = prefs.theme;
+  root.dataset.text = prefs.textSize;
+  document.body.classList.toggle('no-hints', !prefs.hints);
+}
+
+let installPrompt: (Event & { prompt: () => Promise<void> }) | null = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e as Event & { prompt: () => Promise<void> };
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  say('Sketch Buddy is installed.');
+});
+
+function settingsSection(): HTMLElement {
+  const install = installPrompt
+    ? button(
+        'Install the app',
+        async () => {
+          await installPrompt?.prompt();
+          installPrompt = null;
+        },
+        { icon: icons.download, cls: 'primary' },
+      )
+    : h('p', { class: 'hint' }, 'To install: use the install button of your browser, or "Add to Home Screen" on a phone.');
+  return h(
+    'div',
+    { class: 'settings' },
+    segmented(
+      'Theme',
+      [
+        { value: 'auto', label: 'Auto' },
+        { value: 'light', label: 'Light' },
+        { value: 'dark', label: 'Dark' },
+      ],
+      prefs.theme,
+      (v) => {
+        prefs.theme = v;
+        persist();
+        applyLook();
+      },
+    ).el,
+    segmented(
+      'Text size',
+      [
+        { value: 'normal', label: 'Normal' },
+        { value: 'large', label: 'Large' },
+      ],
+      prefs.textSize,
+      (v) => {
+        prefs.textSize = v;
+        persist();
+        applyLook();
+      },
+    ).el,
+    toggle('Show help text under the controls', prefs.hints, (v) => {
+      prefs.hints = v;
+      persist();
+      applyLook();
+    }).el,
+    install,
+  );
+}
+
+function openWelcome(): void {
+  const dlg = $('#dlg-welcome') as HTMLDialogElement;
+  const done = () => {
+    prefs.welcomed = true;
+    persist();
+    dlg.close();
+  };
+  dialogShell(
+    dlg,
+    'Welcome to Sketch Buddy',
+    'dlg-welcome-title',
+    h('p', { class: 'summary' }, h('b', {}, 'Sketch Buddy helps you see light, dark and shapes in any photo. Then you can draw it.')),
+    h(
+      'ol',
+      { class: 'steps big-steps' },
+      h('li', {}, h('b', {}, 'Open a photo. '), 'Or use the sample image.'),
+      h('li', {}, h('b', {}, 'Look at the values. '), 'Start with 2 or 3 tones.'),
+      h('li', {}, h('b', {}, 'Draw on paper. '), 'Use the grid and the steps to check your drawing.'),
+    ),
+    h('p', { class: 'hint' }, 'Your photos stay on this device. Press ? at any time to see the help.'),
+    h(
+      'div',
+      { class: 'row' },
+      button(
+        'Open a photo',
+        () => {
+          done();
+          filePhoto.click();
+        },
+        { icon: icons.open, cls: 'primary' },
+      ),
+      button('Use the sample', () => done(), { icon: icons.next }),
+    ),
+  );
+  dlg.addEventListener('close', () => {
+    prefs.welcomed = true;
+    persist();
+  });
+  dlg.showModal();
+}
+
 function openHelp(): void {
   const dlg = $('#dlg-help') as HTMLDialogElement;
   dialogShell(
     dlg,
-    'Help',
+    'Help and settings',
     'dlg-help-title',
+    h('h3', {}, 'Settings'),
+    settingsSection(),
     h('h3', {}, 'Start in 3 steps'),
     h(
       'ol',
@@ -1175,7 +1567,14 @@ function openHelp(): void {
     h('h3', {}, 'Keyboard keys'),
     h('table', { class: 'keys' }, h('tbody', {}, ...KEYS.map(([k, v]) => h('tr', {}, h('th', {}, h('kbd', {}, k)), h('td', {}, v))))),
     h('h3', {}, 'Mouse and touch'),
-    h('ul', {}, h('li', {}, 'Drag to move the image.'), h('li', {}, 'Use the mouse wheel or two fingers to zoom.'), h('li', {}, 'Double-click to fit the image.')),
+    h(
+      'ul',
+      {},
+      h('li', {}, 'Drag to move the image.'),
+      h('li', {}, 'Use the mouse wheel or two fingers to zoom.'),
+      h('li', {}, 'Double-click to fit the image.'),
+      h('li', {}, 'Open 2 or more photos to make a photo set. Use the arrows to change the photo.'),
+    ),
     h('h3', {}, 'Privacy'),
     h('p', {}, 'All work happens on your device. The app does not upload your photos. The app has no ads and no tracking.'),
     h('h3', {}, 'Credits'),
@@ -1192,9 +1591,24 @@ function openHelp(): void {
 
 window.addEventListener('keydown', (e) => {
   const target = e.target as HTMLElement;
+  const typing = target.closest('input[type="text"], textarea, select');
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !typing && !document.querySelector('dialog[open]')) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) {
+      e.preventDefault();
+      redo();
+      return;
+    }
+  }
   if (e.key === 'Escape') {
     if (document.querySelector('dialog[open]')) return;
     if (viewer.tool === 'crop') cancelCrop();
+    else if (viewer.tool === 'measure') setMeasure(false);
     else if (document.body.classList.contains('focus')) setFocus(false);
     else if (!probeEl.hidden) probeEl.hidden = true;
     else if (viewer.tool === 'eyedropper') setEyedropper(false);
@@ -1218,6 +1632,7 @@ window.addEventListener('keydown', (e) => {
     l: () => setRender({ outlines: !prefs.render.outlines, view: 'values' }),
     n: () => setRender({ notan: !prefs.render.notan, view: 'values', highlight: -1 }),
     i: () => setEyedropper(viewer.tool !== 'eyedropper'),
+    k: () => setMeasure(viewer.tool !== 'measure'),
     '+': () => viewer.zoomBy(1.25),
     '=': () => viewer.zoomBy(1.25),
     '-': () => viewer.zoomBy(1 / 1.25),
@@ -1226,6 +1641,12 @@ window.addEventListener('keydown', (e) => {
     m: () => setFocus(!document.body.classList.contains('focus')),
     '?': () => openHelp(),
   };
+  // Arrow keys change the photo only when no control has the focus.
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (target === document.body || target.closest('#viewer')) && photoSet.length > 1) {
+    e.preventDefault();
+    void goPhoto(e.key === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
   const action = actions[e.key.toLowerCase()];
   if (action) {
     e.preventDefault();
@@ -1245,14 +1666,33 @@ if ('caches' in window) {
 }
 
 window.addEventListener('resize', () => last && updateValueViews());
+applyLook();
 syncAll();
 selectTab(prefs.tab);
 updateSketchControls();
 viewer.setGuides(prefs.guides);
 void useOriginal(sampleImage(), 'Sample still life').then(() => say('This is a sample image. Click "Open photo" to use your own photo.'));
+if (!prefs.welcomed) openWelcome();
+
+// ---------- Offline use and updates ----------
+
+const toastEl = $('#toast');
+function toast(message: string, action?: { label: string; run: () => void }): void {
+  toastEl.replaceChildren(h('span', {}, message));
+  if (action) toastEl.append(button(action.label, action.run, { cls: 'primary small' }));
+  const close = button('', () => (toastEl.hidden = true), { icon: icons.close, cls: 'small quiet', title: 'Close' });
+  close.setAttribute('aria-label', 'Close');
+  toastEl.append(close);
+  toastEl.hidden = false;
+}
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
+    const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    // A new version takes control. Tell the user, but do not reload without asking.
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) toast('A new version of Sketch Buddy is ready.', { label: 'Reload', run: () => location.reload() });
+    });
   });
 }

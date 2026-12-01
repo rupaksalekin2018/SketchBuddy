@@ -1,0 +1,41 @@
+# Change Log
+
+> **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
+
+## 1.1.0 — 1 December 2026
+
+### New
+
+- **Adjust photo:** Exposure, contrast and auto levels. They help with dark or flat photos.
+- **Simple colors:** Shows only 2 to 12 main colors, with the value of each color.
+- **Measure:** Shows the angle and the length of a line. You can set a unit, for example the head.
+- **Live value:** With the eyedropper on, the value under the mouse shows at the bottom of the screen.
+- **Undo and redo:** Use the toolbar arrows, or press **Ctrl + Z** and **Ctrl + Y**.
+- **Photo set:** Open 2 or more photos. Use the arrows or the **←** and **→** keys to change the photo.
+- **Timer:** The timer can open the next photo when the time ends. This is good for gesture practice.
+- **Gallery:** Use all saved studies as a photo set.
+- **Welcome window:** Shows 3 steps the first time that you open the app.
+- **Settings:** Theme (light or dark), large text, and help text on or off.
+- **Install button:** Shows in Settings when the browser can install the app.
+- **Update message:** Tells you when a new version is ready.
+- **Double-tap:** On a touch screen, a double-tap fits the image.
+- **Learn:** 3 new lessons about measuring, gesture practice and simple colors.
+
+### Changed
+
+- The phone toolbar shows fewer buttons, so all of them fit.
+- The README and all guides follow ASD-STE100 writing rules.
+- A checker tests the writing rules. The unit tests run it.
+
+## 1.0.0 — 1 December 2026
+
+### New
+
+- Value study: Value Selector, 2 to 10 tones, step by step, Notan, histogram, outlines, eyedropper, squint.
+- Sketch Maker: line art, value sketch, lines and values, big shapes, AI line art.
+- Photo tools: open, drag, paste, camera, crop, rotate, flip, compare, main colors.
+- Guides: grid, square cells, diagonals, thirds, center lines.
+- Practice: guided steps, timer, check my drawing, focus mode.
+- Save: Gallery, PNG file, PDF print sheet.
+- Learn: 11 lessons and a glossary.
+- Offline use, and install as an app.

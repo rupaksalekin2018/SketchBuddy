@@ -11,6 +11,16 @@ export interface RenderSettings {
   color: boolean;
   /** 0–100. Blur, like squinting your eyes. */
   squint: number;
+  /** −50 to 50. Makes the photo lighter or darker. */
+  exposure: number;
+  /** −50 to 50. Makes light and dark further apart or closer. */
+  contrast: number;
+  /** Stretches the values from black to white. */
+  autoLevels: boolean;
+  /** Photo view: show only a few main colors. */
+  simpleColors: boolean;
+  /** 2–12 colors for simple colors. */
+  colorCount: number;
   /** 2–10 tone groups. */
   levels: number;
   method: GroupMethod;
@@ -37,6 +47,11 @@ export const DEFAULT_RENDER: RenderSettings = {
   view: 'values',
   color: true,
   squint: 0,
+  exposure: 0,
+  contrast: 0,
+  autoLevels: false,
+  simpleColors: false,
+  colorCount: 6,
   levels: 3,
   method: 'smart',
   notan: false,

@@ -158,3 +158,42 @@ describe('pipeline', () => {
     expect(p.probe(-1, 0)).toBeNull();
   });
 });
+
+describe('photo adjustments', () => {
+  it('changes nothing with neutral settings', async () => {
+    const { adjustImage } = await import('../src/filters/adjust');
+    const rgba = testImage();
+    const l = lightnessMap(rgba, 64, 48);
+    expect(adjustImage(rgba, l, { exposure: 0, contrast: 0, auto: false }).rgba).toBe(rgba);
+  });
+  it('makes the photo lighter with more exposure', async () => {
+    const { adjustImage } = await import('../src/filters/adjust');
+    const rgba = testImage();
+    const l = lightnessMap(rgba, 64, 48);
+    const out = adjustImage(rgba, l, { exposure: 40, contrast: 0, auto: false });
+    expect(out.l[0]).toBeGreaterThan(l[0]);
+    expect(out.rgba[0]).toBeGreaterThan(rgba[0]);
+  });
+  it('auto levels stretch the values to black and white', async () => {
+    const { adjustImage } = await import('../src/filters/adjust');
+    const rgba = testImage();
+    const l = lightnessMap(rgba, 64, 48);
+    const out = adjustImage(rgba, l, { exposure: 0, contrast: 0, auto: true });
+    expect(out.l[24 * 64 + 60]).toBeGreaterThan(0.95);
+  });
+});
+
+describe('simple colors', () => {
+  it('finds two color groups and covers the whole image', async () => {
+    const { colorGroups } = await import('../src/filters/colorgroups');
+    const g = colorGroups(testImage(), 64, 48, 2, 4);
+    expect(g.swatches).toHaveLength(2);
+    expect(g.swatches[0].share + g.swatches[1].share).toBeCloseTo(1);
+    expect(g.map[24 * 64 + 5]).not.toBe(g.map[24 * 64 + 60]);
+  });
+  it('renders simple colors in the photo view', () => {
+    const p = new Pipeline(testImage(), 64, 48);
+    const r = p.render({ ...DEFAULT_RENDER, view: 'photo', simpleColors: true, colorCount: 3 });
+    expect(r.colors?.length).toBeGreaterThan(0);
+  });
+});

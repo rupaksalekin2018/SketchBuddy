@@ -1,10 +1,18 @@
 /**
- * Browser smoke test.
- * 1. Run "npm run build" and "npm run preview" first.
- * 2. Run "npm run smoke". Set SMOKE_URL to test another address.
- * 3. Set SMOKE_SHOTS to a folder to save screenshots.
- * 4. Set SMOKE_AI=1 to test the AI mode (it downloads the model).
- * The test fails if the page shows an error.
+ * Browser test (smoke test).
+ *
+ * How to use:
+ * 1. Run "npm run build".
+ * 2. Run "npm run preview" in a second terminal.
+ * 3. Run "npm run smoke".
+ *
+ * Options (environment variables):
+ * - SMOKE_URL: the address to test. The default is http://localhost:4173/.
+ * - SMOKE_SHOTS: a folder for screenshots.
+ * - SMOKE_PHOTO: one photo, or many photos with commas between them.
+ * - SMOKE_AI=1: also test the AI mode. This downloads the AI model.
+ *
+ * The test stops with an error if a check fails or if the page shows an error.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -12,7 +20,7 @@ import { join } from 'node:path';
 
 const url = process.env.SMOKE_URL ?? 'http://localhost:4173/';
 const shots = process.env.SMOKE_SHOTS;
-const photo = process.env.SMOKE_PHOTO;
+const photos = (process.env.SMOKE_PHOTO ?? '').split(',').filter(Boolean);
 // Playwright can be installed globally or in the project.
 const { chromium } = createRequire(import.meta.url)('playwright');
 if (shots) mkdirSync(shots, { recursive: true });
@@ -33,38 +41,75 @@ const waitIdle = async () => {
   await page.waitForFunction(() => document.querySelector('#busy')?.hasAttribute('hidden'), null, { timeout: 30000 });
   await page.waitForTimeout(100);
 };
+const check = (ok, message) => {
+  if (!ok) throw new Error(message);
+};
 const step = (name) => console.log(`✓ ${name}`);
+const toneCount = () => page.locator('.tone').count();
 
+// 1. Start
 await page.goto(url);
+await page.waitForSelector('#dlg-welcome[open]');
+await shot('00-welcome');
+await page.getByRole('button', { name: 'Use the sample' }).click();
 await page.waitForSelector('.output');
 await waitIdle();
-step('page opens with the sample image');
+step('welcome window, then the sample image');
 
-if (photo) {
-  await page.setInputFiles('#file-photo', photo);
+if (photos.length) {
+  await page.setInputFiles('#file-photo', photos);
   await page.waitForFunction(() => document.querySelector('#status-msg')?.textContent?.startsWith('Opened'));
   await waitIdle();
-  step('opens a photo');
+  if (photos.length > 1) {
+    check(await page.locator('#set-nav').isVisible(), 'The photo set arrows do not show');
+    check((await page.locator('.set-count').textContent()) === `1 / ${photos.length}`, 'The photo set count is wrong');
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await page.waitForFunction((n) => document.querySelector('.set-count')?.textContent === `2 / ${n}`, photos.length);
+    await waitIdle();
+    step(`photo set with ${photos.length} photos`);
+  } else {
+    step('opens a photo');
+  }
 }
 await shot('01-values');
 
+// 2. Photo tab
 await page.click('#tab-photo');
 await waitIdle();
 await page.getByText('Show color').click();
 await waitIdle();
 await shot('02-photo-gray');
-step('photo tab and color toggle');
+await page.getByText('Show color').click();
+await page.getByRole('switch', { name: 'Auto levels' }).check({ force: true });
+await waitIdle();
+await page.getByRole('switch', { name: 'Simple colors', exact: true }).check({ force: true });
+await waitIdle();
+check((await page.locator('#body-photo .palette .swatch-row').count()) >= 2, 'Simple colors did not show the color list');
+await shot('02b-simple-colors');
+await page.getByRole('switch', { name: 'Simple colors', exact: true }).uncheck({ force: true });
+await page.getByRole('button', { name: 'Reset adjustments' }).click();
+await waitIdle();
+step('photo tab: color, auto levels, simple colors');
 
+// 3. Values tab and undo
 await page.click('#tab-values');
+await waitIdle();
+const before = await toneCount();
 await page.getByRole('button', { name: 'More tones' }).click();
+await page.waitForTimeout(900);
 await page.getByRole('button', { name: 'More tones' }).click();
 await waitIdle();
+check((await toneCount()) === before + 2, `Expected ${before + 2} tones`);
+await page.locator('body').press('Control+z');
+await waitIdle();
+check((await toneCount()) === before + 1, 'Undo did not remove one tone');
+await page.locator('body').press('Control+y');
+await waitIdle();
+check((await toneCount()) === before + 2, 'Redo did not add the tone again');
 await page.locator('.tone').nth(1).click();
 await waitIdle();
 await shot('03-values-highlight');
-const count = await page.locator('.tone').count();
-if (count !== 5) throw new Error(`Expected 5 tones, found ${count}`);
-step('value selector: 5 tones and highlight');
+step('value selector, highlight, undo and redo');
 
 await page.getByText('Outlines', { exact: true }).click();
 await waitIdle();
@@ -73,6 +118,7 @@ await waitIdle();
 await shot('04-notan');
 step('outlines and notan');
 
+// 4. Sketch tab
 await page.click('#tab-sketch');
 for (const [label, name] of [
   ['Line art', 'lines'],
@@ -89,46 +135,84 @@ step('all sketch modes');
 if (process.env.SMOKE_AI) {
   await page.locator('.cards .seg', { hasText: 'AI line art' }).click();
   await page.getByRole('button', { name: 'Make AI line art' }).click();
-  await page.waitForFunction(() => document.querySelector('#status-msg')?.textContent?.includes('AI line art is ready') || document.querySelector('.note')?.textContent?.includes('could not'), null, { timeout: 180000 });
+  await page.waitForFunction(
+    () => document.querySelector('#status-msg')?.textContent?.includes('AI line art is ready') || document.querySelector('.note')?.textContent?.includes('could not'),
+    null,
+    { timeout: 180000 },
+  );
   const note = await page.locator('#body-sketch .note').textContent();
-  if (note?.includes('could not')) throw new Error(note);
+  check(!note?.includes('could not'), note);
   await waitIdle();
   await shot('06-sketch-ai');
   step('AI line art');
 }
 
+// 5. Guides
 await page.click('#tab-guides');
 await page.getByRole('switch', { name: 'Grid', exact: true }).check({ force: true });
 await page.getByText('Diagonals').click();
-const lines = await page.locator('.guides line').count();
-if (lines < 4) throw new Error('Guides did not draw');
+check((await page.locator('.guides line').count()) >= 4, 'Guides did not draw');
 await shot('07-guides');
 step('grid and diagonals');
 
+// 6. Eyedropper and measure
 await page.click('#tab-photo');
 await page.locator('button[aria-label^="Eyedropper"]').click();
 const box = await page.locator('.output').boundingBox();
+await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.35);
+await page.waitForFunction(() => document.querySelector('#status-value')?.textContent?.startsWith('Value'));
 await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.5);
 await page.waitForSelector('#probe:not([hidden])');
 await shot('08-eyedropper');
-step('eyedropper reads a value');
+step('eyedropper: live value and click value');
 
+await page.locator('button[aria-label^="Measure"]').click();
+await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+await page.mouse.down();
+await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, { steps: 5 });
+await page.mouse.up();
+const label = await page.locator('.measure-label').textContent();
+check(/^0°.*horizontal/.test(label ?? ''), `Measure label is wrong: ${label}`);
+await page.getByRole('button', { name: 'Use as unit' }).click();
+await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.2);
+await page.mouse.down();
+await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.8, { steps: 5 });
+await page.mouse.up();
+const label2 = await page.locator('.measure-label').textContent();
+check(/^90°.*units/.test(label2 ?? ''), `Measure with unit is wrong: ${label2}`);
+await shot('08b-measure');
+await page.getByRole('button', { name: 'Done' }).click();
+step('measure: angle, unit and length');
+
+// 7. Practice
 await page.click('#tab-practice');
 await page.getByRole('button', { name: /1\. Big shapes/ }).click();
 await waitIdle();
 await page.getByRole('button', { name: 'Start', exact: true }).click();
 await page.waitForTimeout(1200);
-const chip = await page.locator('#timer-chip').textContent();
-if (!chip) throw new Error('Timer did not start');
+check(!!(await page.locator('#timer-chip').textContent()), 'Timer did not start');
 await shot('09-practice');
 step('guided steps and timer');
 
+// 8. Learn, help and settings
 await page.click('#btn-learn');
 await page.getByRole('button', { name: 'Notan (light and dark)' }).click();
 await shot('10-learn');
 await page.keyboard.press('Escape');
 step('learn window');
 
+await page.click('#btn-help');
+await page.locator('#dlg-help .seg', { hasText: 'Dark' }).click();
+check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'Dark theme did not apply');
+await page.locator('#dlg-help .seg', { hasText: 'Large' }).click();
+await shot('10b-settings-dark');
+await page.locator('#dlg-help .seg', { hasText: 'Auto' }).click();
+await page.locator('#dlg-help .seg', { hasText: 'Normal' }).click();
+await page.keyboard.press('Escape');
+step('help and settings: theme and text size');
+
+// 9. Save
 await page.click('#tab-save');
 await page.getByRole('button', { name: 'Save to Gallery' }).click();
 await page.waitForFunction(() => document.querySelector('#status-msg')?.textContent?.startsWith('Saved'));
@@ -140,18 +224,17 @@ step('save to gallery');
 
 const download = page.waitForEvent('download');
 await page.getByRole('button', { name: 'Download image' }).click();
-if (!(await download).suggestedFilename().endsWith('.png')) throw new Error('PNG download failed');
+check((await download).suggestedFilename().endsWith('.png'), 'PNG download failed');
 const pdf = page.waitForEvent('download', { timeout: 30000 });
 await page.getByRole('button', { name: 'Download print sheet (PDF)' }).click();
-if (!(await pdf).suggestedFilename().endsWith('.pdf')) throw new Error('PDF download failed');
+check((await pdf).suggestedFilename().endsWith('.pdf'), 'PDF download failed');
 step('PNG and PDF downloads');
 
-// Phone size
+// 10. Phone size
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(300);
 await shot('12-phone');
-const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-if (overflow) throw new Error('The page scrolls sideways on a phone');
+check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'The page scrolls sideways on a phone');
 step('phone layout');
 
 await browser.close();
