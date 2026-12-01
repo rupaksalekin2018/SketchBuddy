@@ -1,0 +1,24 @@
+{
+  "name": "sketch-buddy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Sketch Buddy: value studies and drawing guides for people who learn to draw.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "onnxruntime-web": "^1.31.1"
+  }
+}

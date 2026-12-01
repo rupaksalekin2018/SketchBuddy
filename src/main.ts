@@ -1,0 +1,1258 @@
+import './style.css';
+import { LESSONS } from './content/learn';
+import { AiEngine, Engine } from './engine';
+import { composeView, downloadPng, downloadPrintSheet } from './export';
+import { lightnessToGray, valuePercent } from './filters/color';
+import type { Swatch } from './filters/palette';
+import {
+  aiInput,
+  canvasToBlob,
+  combineCrop,
+  flipCropH,
+  flipCropV,
+  imageData,
+  loadBlob,
+  makeWorking,
+  newCanvas,
+  NO_EDITS,
+  rotateEdits,
+  sampleImage,
+  type Edits,
+} from './image/source';
+import type { RenderResult } from './pipeline';
+import {
+  DEFAULT_GUIDES,
+  DEFAULT_RENDER,
+  MAX_LEVELS,
+  MIN_LEVELS,
+  type GuideSettings,
+  type RenderSettings,
+  type SketchMode,
+  type View,
+} from './settings';
+import { gallery, loadPrefs, savePrefs, type Study } from './storage';
+import { beep, Timer } from './timer';
+import { $, button, h, more, section, segmented, slider, toggle, type Control } from './ui/dom';
+import { icons } from './ui/icons';
+import { Viewer, type DrawingOverlay } from './ui/viewer';
+
+// ---------- State ----------
+
+type TabId = 'photo' | 'values' | 'sketch' | 'guides' | 'practice' | 'save';
+
+interface Prefs {
+  render: RenderSettings;
+  guides: GuideSettings;
+  tab: TabId;
+  aiQuality: number;
+  sound: boolean;
+  exportGuides: boolean;
+  timerSeconds: number;
+}
+
+const DEFAULT_PREFS: Prefs = {
+  render: DEFAULT_RENDER,
+  guides: DEFAULT_GUIDES,
+  tab: 'values',
+  aiQuality: 768,
+  sound: true,
+  exportGuides: true,
+  timerSeconds: 60,
+};
+
+const prefs: Prefs = loadPrefs(structuredClone(DEFAULT_PREFS));
+prefs.render.highlight = -1;
+
+let original: HTMLCanvasElement | null = null;
+let working: HTMLCanvasElement | null = null;
+let edits: Edits = structuredClone(NO_EDITS);
+let photoName = 'Sample still life';
+let last: RenderResult | null = null;
+let imageVersion = 0;
+let aiVersion = -1;
+let aiRunning = false;
+let stepIndex = -1;
+let drawing: DrawingOverlay | null = null;
+
+const syncers: (() => void)[] = [];
+const onSync = (fn: () => void) => syncers.push(fn);
+const syncAll = () => syncers.forEach((fn) => fn());
+
+// ---------- Status messages ----------
+
+const statusMsg = $('#status-msg');
+let statusTimer = 0;
+function say(message: string, keep = false): void {
+  statusMsg.textContent = message;
+  window.clearTimeout(statusTimer);
+  if (!keep) statusTimer = window.setTimeout(() => (statusMsg.textContent = ''), 6000);
+}
+
+// ---------- Viewer and engine ----------
+
+const viewerEl = $('#viewer');
+const viewer = new Viewer(viewerEl);
+const busy = $('#busy');
+let busyTimer = 0;
+
+viewer.onZoom = (scale) => ($('#status-zoom').textContent = `Zoom ${Math.round(scale * 100)}%`);
+viewer.onCompare = (p) => compareSlider.set(Math.round(p));
+
+const engine = new Engine(
+  (result) => {
+    window.clearTimeout(busyTimer);
+    busy.hidden = true;
+    last = result;
+    viewer.showResult(result.rgba, result.w, result.h);
+    updateValueViews();
+    updateAiNote();
+  },
+  (message) => {
+    busy.hidden = true;
+    say(`Error: ${message}`);
+  },
+);
+const ai = new AiEngine();
+
+function render(): void {
+  if (!working) return;
+  window.clearTimeout(busyTimer);
+  busyTimer = window.setTimeout(() => (busy.hidden = false), 200);
+  engine.render({ ...prefs.render });
+}
+
+let saveTimer = 0;
+function persist(): void {
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => savePrefs(prefs), 300);
+}
+
+function setRender(patch: Partial<RenderSettings>): void {
+  Object.assign(prefs.render, patch);
+  persist();
+  syncAll();
+  render();
+}
+
+function setGuides(patch: Partial<GuideSettings>): void {
+  Object.assign(prefs.guides, patch);
+  persist();
+  viewer.setGuides(prefs.guides);
+  syncAll();
+}
+
+async function useOriginal(canvas: HTMLCanvasElement, name: string): Promise<void> {
+  original = canvas;
+  photoName = name;
+  edits = structuredClone(NO_EDITS);
+  stepIndex = -1;
+  setRender({ highlight: -1 });
+  await rebuild(true);
+  say(`Opened: ${name}`);
+}
+
+async function rebuild(refit: boolean): Promise<void> {
+  if (!original) return;
+  working = makeWorking(original, edits);
+  imageVersion++;
+  viewer.setImageSize(working.width, working.height, refit);
+  viewer.setOriginal(working);
+  viewer.setGuides(prefs.guides);
+  if (drawing) viewer.setDrawing(drawing);
+  $('#status-size').textContent = `${working.width} × ${working.height} px`;
+  await engine.setImage(imageData(working));
+  render();
+}
+
+async function openFile(file: File | Blob | null | undefined, name?: string): Promise<void> {
+  if (!file) return;
+  if (file.type && !file.type.startsWith('image/')) {
+    say('This file is not an image. Choose a JPG, PNG, WebP or HEIC photo.');
+    return;
+  }
+  try {
+    busy.hidden = false;
+    const canvas = await loadBlob(file);
+    await useOriginal(canvas, name ?? ('name' in file ? (file as File).name : 'Pasted image'));
+  } catch (e) {
+    busy.hidden = true;
+    say(e instanceof Error ? e.message : 'Could not open this image.');
+  }
+}
+
+// ---------- Top bar ----------
+
+$('#logo').innerHTML = icons.logo;
+function labelButton(id: string, icon: string, label: string, onClick: () => void): void {
+  const b = $(id);
+  b.innerHTML = `${icon}<span class="label">${label}</span>`;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', onClick);
+}
+const filePhoto = $('#file-photo') as HTMLInputElement;
+const fileCamera = $('#file-camera') as HTMLInputElement;
+const fileDrawing = $('#file-drawing') as HTMLInputElement;
+filePhoto.addEventListener('change', () => {
+  void openFile(filePhoto.files?.[0]);
+  filePhoto.value = '';
+});
+fileCamera.addEventListener('change', () => {
+  void openFile(fileCamera.files?.[0], 'Camera photo');
+  fileCamera.value = '';
+});
+labelButton('#btn-open', icons.open, 'Open photo', () => filePhoto.click());
+labelButton('#btn-camera', icons.camera, 'Camera', () => fileCamera.click());
+labelButton('#btn-gallery', icons.gallery, 'Gallery', () => void openGallery());
+labelButton('#btn-learn', icons.learn, 'Learn', () => openLearn());
+labelButton('#btn-help', icons.help, 'Help', () => openHelp());
+labelButton('#btn-focus', icons.focus, 'Focus mode', () => setFocus(true));
+
+function setFocus(on: boolean): void {
+  document.body.classList.toggle('focus', on);
+  $('#focus-exit').hidden = !on;
+  if (on) say('Focus mode. Press Esc to show the controls again.');
+  requestAnimationFrame(() => viewer.fit());
+}
+const focusExit = $('#focus-exit');
+focusExit.append(button('Show controls', () => setFocus(false), { icon: icons.close, cls: 'small' }));
+
+// ---------- Image toolbar ----------
+
+const toolbar = $('#toolbar');
+const viewSwitch = segmented<View>(
+  'View',
+  [
+    { value: 'photo', label: 'Photo', hint: 'The photo (key 1)' },
+    { value: 'values', label: 'Values', hint: 'Tone groups (key 2)' },
+    { value: 'sketch', label: 'Sketch', hint: 'Drawing guide (key 3)' },
+  ],
+  prefs.render.view,
+  (v) => setView(v),
+  'view-switch',
+);
+onSync(() => viewSwitch.set(prefs.render.view));
+
+function toolButton(icon: string, label: string, onClick: () => void, key?: string): HTMLButtonElement {
+  const b = h('button', { type: 'button', class: 'tool', title: key ? `${label} (${key})` : label, 'aria-label': label });
+  b.innerHTML = icon;
+  b.addEventListener('click', onClick);
+  return b;
+}
+/** Buttons that are hidden on phones (the same action is in a panel tab, or pinch to zoom). */
+function zoomButton(b: HTMLButtonElement): HTMLButtonElement {
+  b.classList.add('zoom-btn');
+  return b;
+}
+const eyedropperBtn = toolButton(icons.eyedropper, 'Eyedropper: click the image to read a value', () => setEyedropper(viewer.tool !== 'eyedropper'), 'I');
+function setEyedropper(on: boolean): void {
+  if (viewer.tool === 'crop') return;
+  viewer.setTool(on ? 'eyedropper' : 'move');
+  eyedropperBtn.setAttribute('aria-pressed', String(on));
+  if (on) say('Eyedropper is on. Click the image to read a value.');
+  else probeEl.hidden = true;
+}
+eyedropperBtn.setAttribute('aria-pressed', 'false');
+
+toolbar.append(
+  viewSwitch.el,
+  h('span', { class: 'sep' }),
+  eyedropperBtn,
+  zoomButton(toolButton(icons.zoomOut, 'Zoom out', () => viewer.zoomBy(1 / 1.25), '−')),
+  toolButton(icons.fit, 'Fit to screen', () => viewer.fit(), '0'),
+  zoomButton(toolButton(icons.zoomIn, 'Zoom in', () => viewer.zoomBy(1.25), '+')),
+  h('span', { class: 'sep' }),
+  toolButton(icons.flipH, 'Flip left to right', () => void flip('h'), 'F'),
+  toolButton(icons.rotate, 'Rotate 90°', () => void rotate(), 'R'),
+  zoomButton(toolButton(icons.crop, 'Crop', () => startCrop())),
+);
+
+function setView(v: View): void {
+  setRender({ view: v });
+  if (v === 'sketch' && prefs.render.sketchMode === 'ai') maybeAutoAi();
+}
+
+async function flip(axis: 'h' | 'v'): Promise<void> {
+  if (!original) return;
+  if (axis === 'h') edits = { ...edits, flipH: !edits.flipH, crop: flipCropH(edits.crop) };
+  else edits = { ...edits, flipV: !edits.flipV, crop: flipCropV(edits.crop) };
+  await rebuild(false);
+  say(axis === 'h' ? 'Flipped left to right.' : 'Flipped top to bottom.');
+}
+
+async function rotate(): Promise<void> {
+  if (!original) return;
+  edits = rotateEdits(edits);
+  await rebuild(true);
+  say('Rotated 90°.');
+}
+
+const cropBar = $('#crop-bar');
+cropBar.append(
+  h('span', {}, 'Drag the box or its corners.'),
+  button('Apply crop', () => void applyCrop(), { icon: icons.check, cls: 'primary small' }),
+  button('Cancel', () => cancelCrop(), { icon: icons.close, cls: 'small' }),
+);
+function startCrop(): void {
+  if (!working) return;
+  setEyedropper(false);
+  viewer.startCrop();
+  cropBar.hidden = false;
+}
+async function applyCrop(): Promise<void> {
+  const c = viewer.endCrop();
+  cropBar.hidden = true;
+  if (!c) return;
+  edits = { ...edits, crop: combineCrop(edits.crop, c) };
+  await rebuild(true);
+  say('Cropped. Use "Reset photo" in the Photo tab to undo.');
+}
+function cancelCrop(): void {
+  viewer.endCrop();
+  cropBar.hidden = true;
+}
+async function resetPhoto(): Promise<void> {
+  edits = structuredClone(NO_EDITS);
+  await rebuild(true);
+  say('Photo reset. Crop, rotate and flip are removed.');
+}
+
+// ---------- Eyedropper ----------
+
+const probeEl = $('#probe');
+viewer.onPick = async (x, y, cx, cy) => {
+  const p = await engine.probe(x, y);
+  if (!p) {
+    probeEl.hidden = true;
+    return;
+  }
+  const gray = lightnessToGray(p.lightness);
+  const n = last?.values.n ?? 0;
+  probeEl.replaceChildren(
+    h('span', { class: 'chip', style: `background: rgb(${p.r},${p.g},${p.b})`, title: 'Color' }),
+    h('span', { class: 'chip', style: `background: rgb(${gray},${gray},${gray})`, title: 'Value' }),
+    h('span', {}, h('b', {}, `Value ${valuePercent(p.lightness)}%`), n && p.band >= 0 ? h('small', {}, ` · Tone ${p.band + 1} of ${n}`) : null),
+  );
+  const r = viewerEl.getBoundingClientRect();
+  probeEl.style.left = `${Math.min(r.width - 220, Math.max(8, cx - r.left + 14))}px`;
+  probeEl.style.top = `${Math.min(r.height - 60, Math.max(8, cy - r.top + 14))}px`;
+  probeEl.hidden = false;
+  say(`Value ${valuePercent(p.lightness)}% (0% is black, 100% is white).`);
+  if (prefs.render.view === 'values' && p.band >= 0) setRender({ highlight: p.band });
+};
+
+// ---------- Drag, drop and paste ----------
+
+const dropHint = $('#drop-hint');
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  dragDepth++;
+  dropHint.hidden = false;
+});
+window.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dropHint.hidden = true;
+});
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  dropHint.hidden = true;
+  void openFile(e.dataTransfer?.files?.[0]);
+});
+window.addEventListener('paste', (e) => {
+  const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'));
+  if (item) void openFile(item.getAsFile(), 'Pasted image');
+});
+
+// ---------- Panel tabs ----------
+
+const TABS: { id: TabId; label: string; view?: View }[] = [
+  { id: 'photo', label: 'Photo', view: 'photo' },
+  { id: 'values', label: 'Values', view: 'values' },
+  { id: 'sketch', label: 'Sketch', view: 'sketch' },
+  { id: 'guides', label: 'Guides' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'save', label: 'Save' },
+];
+const tabsEl = $('#tabs');
+const bodiesEl = $('#tab-bodies');
+const tabButtons = new Map<TabId, HTMLButtonElement>();
+const tabBodies = new Map<TabId, HTMLElement>();
+
+function selectTab(id: TabId, focus = false): void {
+  prefs.tab = id;
+  persist();
+  for (const [k, b] of tabButtons) {
+    b.setAttribute('aria-selected', String(k === id));
+    b.tabIndex = k === id ? 0 : -1;
+    tabBodies.get(k)!.hidden = k !== id;
+  }
+  if (focus) tabButtons.get(id)?.focus();
+  const view = TABS.find((t) => t.id === id)?.view;
+  if (view && view !== prefs.render.view) setView(view);
+}
+
+for (const t of TABS) {
+  const b = h('button', { type: 'button', role: 'tab', id: `tab-${t.id}`, 'aria-controls': `body-${t.id}` }, t.label);
+  b.addEventListener('click', () => selectTab(t.id));
+  b.addEventListener('keydown', (e) => {
+    const i = TABS.findIndex((x) => x.id === t.id);
+    if (e.key === 'ArrowRight') selectTab(TABS[(i + 1) % TABS.length].id, true);
+    else if (e.key === 'ArrowLeft') selectTab(TABS[(i + TABS.length - 1) % TABS.length].id, true);
+  });
+  tabButtons.set(t.id, b);
+  tabsEl.append(b);
+  const body = h('div', { role: 'tabpanel', id: `body-${t.id}`, 'aria-labelledby': `tab-${t.id}`, class: 'tab-body', hidden: true });
+  tabBodies.set(t.id, body);
+  bodiesEl.append(body);
+}
+
+/** Registers a control so it updates when settings change in another place. */
+function bind<T>(control: Control<T>, read: () => T): HTMLElement {
+  onSync(() => control.set(read()));
+  return control.el;
+}
+
+const pct = (v: number) => `${v}%`;
+
+// ---------- Photo tab ----------
+
+const compareSlider = slider({
+  label: 'Original on the left',
+  min: 0,
+  max: 100,
+  value: 0,
+  format: (v) => (v === 0 ? 'Off' : `${v}%`),
+  hint: 'Move right to show the original photo. You can also drag the line on the image.',
+  onInput: (v) => viewer.setCompare(v),
+});
+
+const paletteEl = h('div', { class: 'palette' });
+async function findColors(): Promise<void> {
+  if (!working) return;
+  const swatches: Swatch[] = await engine.palette(6);
+  paletteEl.replaceChildren(
+    ...swatches.map((s) => {
+      const g = lightnessToGray(s.lightness);
+      return h(
+        'div',
+        { class: 'swatch-row' },
+        h('span', { class: 'chip big', style: `background:${s.hex}`, title: s.hex }),
+        h('span', { class: 'chip big', style: `background: rgb(${g},${g},${g})`, title: 'Value of this color' }),
+        h('span', {}, h('b', {}, `Value ${valuePercent(s.lightness)}%`), h('small', {}, ` · ${Math.round(s.share * 100)}% of the photo`)),
+      );
+    }),
+  );
+}
+
+tabBodies.get('photo')!.append(
+  section('Color', null, bind(toggle('Show color', prefs.render.color, (v) => setRender({ color: v }), 'Turn off to see only light and dark (key C).'), () => prefs.render.color)),
+  section(
+    'Squint',
+    'Blurs small details, so you see the big shapes. It works in every view.',
+    bind(slider({ label: 'Squint', min: 0, max: 100, value: prefs.render.squint, format: pct, onInput: (v) => setRender({ squint: v }) }), () => prefs.render.squint),
+  ),
+  section(
+    'Turn, flip and crop',
+    'A flipped image helps you find mistakes in your drawing.',
+    h(
+      'div',
+      { class: 'button-grid' },
+      button('Flip left–right', () => void flip('h'), { icon: icons.flipH }),
+      button('Flip top–bottom', () => void flip('v'), { icon: icons.flipV }),
+      button('Rotate 90°', () => void rotate(), { icon: icons.rotate }),
+      button('Crop', () => startCrop(), { icon: icons.crop }),
+    ),
+    button('Reset photo', () => void resetPhoto(), { icon: icons.reset, cls: 'quiet' }),
+  ),
+  section('Compare', null, compareSlider.el),
+  section('Main colors', 'Shows the main colors and the value of each color.', button('Find main colors', () => void findColors(), { icon: icons.sparkle }), paletteEl),
+);
+
+// ---------- Values tab ----------
+
+const levelLabel = h('span', { class: 'level-count', 'aria-live': 'polite' });
+const scaleEl = h('div', { class: 'value-scale', role: 'group', 'aria-label': 'Value scale. Click a tone to highlight it.' });
+const histCanvas = h('canvas', { class: 'histogram', 'aria-label': 'Histogram of values', role: 'img' });
+const stepText = h('span', { class: 'step-text' });
+
+function changeLevels(delta: number): void {
+  const n = Math.max(MIN_LEVELS, Math.min(MAX_LEVELS, prefs.render.levels + delta));
+  setRender({ levels: n, notan: false, highlight: -1 });
+  if (prefs.render.view !== 'values') setView('values');
+}
+
+const minusBtn = button('', () => changeLevels(-1), { icon: icons.minus, cls: 'round', title: 'Fewer tones ([)' });
+const plusBtn = button('', () => changeLevels(1), { icon: icons.plus, cls: 'round', title: 'More tones (])' });
+minusBtn.setAttribute('aria-label', 'Fewer tones');
+plusBtn.setAttribute('aria-label', 'More tones');
+
+function updateValueViews(): void {
+  const v = last?.values;
+  const n = prefs.render.notan ? 2 : prefs.render.levels;
+  levelLabel.textContent = prefs.render.notan ? 'Notan: 2 tones' : `${n} tones`;
+  minusBtn.disabled = prefs.render.notan || n <= MIN_LEVELS;
+  plusBtn.disabled = prefs.render.notan || n >= MAX_LEVELS;
+  stepText.textContent = `Step ${Math.max(1, n - 1)} of ${MAX_LEVELS - 1}`;
+  if (!v) return;
+  scaleEl.replaceChildren(
+    ...v.display.map((lv, k) => {
+      const g = lightnessToGray(lv);
+      const selected = prefs.render.highlight === k;
+      const b = h(
+        'button',
+        {
+          type: 'button',
+          class: 'tone',
+          style: `--tone: rgb(${g},${g},${g}); --ink: ${lv > 0.55 ? '#111' : '#fff'}`,
+          'aria-pressed': String(selected),
+          title: `Tone ${k + 1}: real value about ${valuePercent(v.means[k])}%, ${Math.round(v.shares[k] * 100)}% of the image`,
+        },
+        h('span', { class: 'tone-val' }, `${valuePercent(Number.isFinite(v.means[k]) ? v.means[k] : lv)}%`),
+        h('span', { class: 'tone-share' }, `${Math.round(v.shares[k] * 100)}%`),
+      );
+      b.addEventListener('click', () => {
+        setRender({ highlight: selected ? -1 : k, view: 'values' });
+      });
+      return b;
+    }),
+  );
+  drawHistogram(last!.hist, v.cuts);
+}
+
+function drawHistogram(hist: Uint32Array, cuts: number[]): void {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(200, histCanvas.clientWidth || 280);
+  const hh = 90;
+  histCanvas.width = Math.round(w * dpr);
+  histCanvas.height = Math.round(hh * dpr);
+  const ctx = histCanvas.getContext('2d')!;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, hh);
+  const max = Math.max(1, ...hist);
+  const bars = hh - 14;
+  // Gradient strip from black to white
+  for (let x = 0; x < w; x++) {
+    const g = lightnessToGray(x / (w - 1));
+    ctx.fillStyle = `rgb(${g},${g},${g})`;
+    ctx.fillRect(x, hh - 10, 1, 10);
+  }
+  const style = getComputedStyle(document.body);
+  ctx.fillStyle = style.getPropertyValue('--text-muted').trim() || '#aaa';
+  const bw = w / hist.length;
+  for (let i = 0; i < hist.length; i++) {
+    const bh = Math.sqrt(hist[i] / max) * bars;
+    ctx.fillRect(i * bw, bars - bh, Math.max(1, bw - 0.5), bh);
+  }
+  ctx.strokeStyle = style.getPropertyValue('--accent').trim() || '#4c9aff';
+  ctx.lineWidth = 2;
+  for (const c of cuts) {
+    ctx.beginPath();
+    ctx.moveTo(c * w, 0);
+    ctx.lineTo(c * w, hh);
+    ctx.stroke();
+  }
+  histCanvas.setAttribute('aria-label', `Histogram. Splits at ${cuts.map((c) => `${Math.round(c * 100)}%`).join(', ')}.`);
+}
+
+tabBodies.get('values')!.append(
+  section(
+    'Value Selector',
+    'Click a tone to see where it is. Click it again to stop. Use − and + to change the number of tones.',
+    h('div', { class: 'level-row' }, minusBtn, levelLabel, plusBtn),
+    scaleEl,
+    h('p', { class: 'hint small' }, 'Top number: value (0% black, 100% white). Bottom number: part of the image.'),
+    bind(toggle('Dim other tones', prefs.render.dimOthers, (v) => setRender({ dimOthers: v })), () => prefs.render.dimOthers),
+  ),
+  section(
+    'Step by step',
+    'Start with 2 tones. Add one tone at each step.',
+    h(
+      'div',
+      { class: 'row' },
+      button('Start at 2 tones', () => setRender({ levels: 2, notan: false, highlight: -1, view: 'values' }), { icon: icons.reset }),
+      button('Next step', () => changeLevels(1), { icon: icons.next, cls: 'primary' }),
+    ),
+    stepText,
+  ),
+  section('Histogram', 'Shows how much of each value the image has. Blue lines show where the tones split.', histCanvas),
+  section(
+    'Shapes',
+    null,
+    bind(
+      slider({ label: 'Simplify shapes', min: 0, max: 100, value: prefs.render.simplify, format: pct, hint: 'Removes small spots. Gives big, clean shapes.', onInput: (v) => setRender({ simplify: v }) }),
+      () => prefs.render.simplify,
+    ),
+    bind(toggle('Outlines', prefs.render.outlines, (v) => setRender({ outlines: v }), 'Draws a line around each tone shape (key L).'), () => prefs.render.outlines),
+  ),
+  section(
+    'Notan',
+    'Only light and dark. Move the split to change which areas are dark.',
+    bind(toggle('Notan (2 tones)', prefs.render.notan, (v) => setRender({ notan: v, highlight: -1 }), undefined), () => prefs.render.notan),
+    bind(slider({ label: 'Split', min: 1, max: 99, value: prefs.render.split, format: pct, onInput: (v) => setRender({ split: v, notan: true }) }), () => prefs.render.split),
+  ),
+  more(
+    'More options',
+    bind(
+      segmented(
+        'How to split the tones',
+        [
+          { value: 'smart', label: 'Smart', hint: 'Follows the natural light and dark areas.' },
+          { value: 'even', label: 'Even', hint: 'Equal value steps from black to white.' },
+          { value: 'balanced', label: 'Balanced', hint: 'Each tone covers about the same area.' },
+        ],
+        prefs.render.method,
+        (v) => setRender({ method: v }),
+      ),
+      () => prefs.render.method,
+    ),
+    h('p', { class: 'hint' }, 'Smart: follows the natural areas. Even: equal steps. Balanced: equal areas.'),
+    bind(
+      segmented(
+        'Tone colors',
+        [
+          { value: 'scale', label: 'Black to white' },
+          { value: 'true', label: 'Real values' },
+        ],
+        prefs.render.toneStyle,
+        (v) => setRender({ toneStyle: v }),
+      ),
+      () => prefs.render.toneStyle,
+    ),
+    h('p', { class: 'hint' }, 'Black to white: clear steps. Real values: the average value of each area.'),
+  ),
+);
+
+// ---------- Sketch tab ----------
+
+const aiProgress = h('progress', { max: 100, value: 0, hidden: true });
+const aiNote = h('p', { class: 'note' });
+const aiButton = button('Make AI line art', () => void runAi(), { icon: icons.sparkle, cls: 'primary' });
+
+function updateAiNote(): void {
+  const isAi = prefs.render.sketchMode === 'ai';
+  aiSection.hidden = !isAi;
+  if (!isAi) return;
+  if (aiRunning) return;
+  if (last?.needsAi) aiNote.textContent = 'Click "Make AI line art". The first time, the app downloads about 32 MB. Then it works offline.';
+  else aiNote.textContent = 'Done. Change the line weight and clean up below. Click the button again after you change the quality.';
+}
+
+async function runAi(): Promise<void> {
+  if (!working || aiRunning) return;
+  aiRunning = true;
+  aiButton.disabled = true;
+  aiProgress.hidden = false;
+  aiProgress.value = 0;
+  const version = imageVersion;
+  try {
+    const input = aiInput(working, prefs.aiQuality);
+    const result = await ai.run(input, (stage, percent) => {
+      if (stage === 'download') {
+        aiProgress.value = percent;
+        aiNote.textContent = `Downloading the AI model: ${percent}%`;
+      } else if (stage === 'start') {
+        aiProgress.removeAttribute('value');
+        aiNote.textContent = 'Starting the AI…';
+      } else {
+        aiProgress.removeAttribute('value');
+        aiNote.textContent = 'The AI is drawing. This can take 5 to 60 seconds.';
+      }
+    });
+    if (version !== imageVersion) {
+      aiNote.textContent = 'The photo changed. Click the button again.';
+      return;
+    }
+    await engine.setAi(result.data, result.w, result.h);
+    aiVersion = imageVersion;
+    say('AI line art is ready.');
+    render();
+  } catch (e) {
+    aiNote.textContent = `The AI could not run: ${e instanceof Error ? e.message : String(e)}. Try "Fast" quality, or use "Line art".`;
+  } finally {
+    aiRunning = false;
+    aiButton.disabled = false;
+    aiProgress.hidden = true;
+  }
+}
+
+/** Runs the AI by itself only after the model is on this device. */
+function maybeAutoAi(): void {
+  if (aiVersion !== imageVersion && aiSeen && !aiRunning) void runAi();
+}
+let aiSeen = false;
+
+const aiSection = section(
+  'AI line art',
+  'An AI model draws lines like an artist. It runs on your device. Your photo is not uploaded.',
+  bind(
+    segmented(
+      'Quality',
+      [
+        { value: '512', label: 'Fast' },
+        { value: '768', label: 'Normal' },
+        { value: '1024', label: 'Best' },
+      ],
+      String(prefs.aiQuality) as '512' | '768' | '1024',
+      (v) => {
+        prefs.aiQuality = Number(v);
+        persist();
+      },
+    ),
+    () => String(prefs.aiQuality) as '512' | '768' | '1024',
+  ),
+  aiButton,
+  aiProgress,
+  aiNote,
+);
+
+const sketchControls: { el: HTMLElement; modes: SketchMode[] }[] = [];
+function forModes(el: HTMLElement, modes: SketchMode[]): HTMLElement {
+  sketchControls.push({ el, modes });
+  return el;
+}
+function updateSketchControls(): void {
+  for (const c of sketchControls) c.el.hidden = !c.modes.includes(prefs.render.sketchMode);
+  updateAiNote();
+}
+onSync(updateSketchControls);
+
+tabBodies.get('sketch')!.append(
+  section(
+    'Sketch type',
+    'Changes the photo into a drawing guide.',
+    bind(
+      segmented<SketchMode>(
+        'Sketch type',
+        [
+          { value: 'lines', label: 'Line art', hint: 'Clean outlines.' },
+          { value: 'shading', label: 'Value sketch', hint: 'Soft pencil shading.' },
+          { value: 'linesValues', label: 'Lines + values', hint: 'Outlines and 3 flat tones.' },
+          { value: 'shapes', label: 'Big shapes', hint: 'Simple blocks. Draw these first.' },
+          { value: 'ai', label: 'AI line art', hint: 'Lines like an artist.' },
+        ],
+        prefs.render.sketchMode,
+        (v) => {
+          setRender({ sketchMode: v, view: 'sketch' });
+          if (v === 'ai') maybeAutoAi();
+        },
+        'cards',
+      ),
+      () => prefs.render.sketchMode,
+    ),
+  ),
+  aiSection,
+  section(
+    'Adjust',
+    null,
+    forModes(
+      bind(slider({ label: 'Detail', min: 0, max: 100, value: prefs.render.detail, format: pct, hint: 'More detail gives more lines.', onInput: (v) => setRender({ detail: v }) }), () => prefs.render.detail),
+      ['lines', 'linesValues', 'shading'],
+    ),
+    forModes(
+      bind(slider({ label: 'Line weight', min: 0, max: 100, value: prefs.render.weight, format: pct, hint: 'Thin or thick lines.', onInput: (v) => setRender({ weight: v }) }), () => prefs.render.weight),
+      ['lines', 'linesValues', 'shapes', 'ai'],
+    ),
+    forModes(
+      bind(slider({ label: 'Clean up', min: 0, max: 100, value: prefs.render.cleanup, format: pct, hint: 'Removes small dots and short lines.', onInput: (v) => setRender({ cleanup: v }) }), () => prefs.render.cleanup),
+      ['lines', 'linesValues', 'ai'],
+    ),
+    forModes(
+      bind(slider({ label: 'Softness', min: 0, max: 100, value: prefs.render.softness, format: pct, hint: 'Hard or soft edges between tones.', onInput: (v) => setRender({ softness: v }) }), () => prefs.render.softness),
+      ['shading', 'linesValues', 'shapes'],
+    ),
+    bind(
+      segmented(
+        'Paper',
+        [
+          { value: 'white', label: 'White' },
+          { value: 'toned', label: 'Toned' },
+        ],
+        prefs.render.paper,
+        (v) => setRender({ paper: v }),
+      ),
+      () => prefs.render.paper,
+    ),
+  ),
+);
+
+// ---------- Guides tab ----------
+
+tabBodies.get('guides')!.append(
+  section(
+    'Grid',
+    'Draw the same grid on your paper. Then copy one cell at a time.',
+    bind(toggle('Grid', prefs.guides.grid, (v) => setGuides({ grid: v }), 'Key G.'), () => prefs.guides.grid),
+    bind(slider({ label: 'Rows', min: 1, max: 20, value: prefs.guides.rows, onInput: (v) => setGuides({ rows: v, grid: true }) }), () => prefs.guides.rows),
+    bind(slider({ label: 'Columns', min: 1, max: 20, value: prefs.guides.cols, onInput: (v) => setGuides({ cols: v, grid: true, square: false }) }), () => prefs.guides.cols),
+    bind(toggle('Square cells', prefs.guides.square, (v) => setGuides({ square: v, grid: true }), 'The app sets the columns for you.'), () => prefs.guides.square),
+  ),
+  section(
+    'More lines',
+    null,
+    bind(toggle('Diagonals', prefs.guides.diagonals, (v) => setGuides({ diagonals: v }), 'Lines from corner to corner. Use them to check angles.'), () => prefs.guides.diagonals),
+    bind(toggle('Thirds', prefs.guides.thirds, (v) => setGuides({ thirds: v }), 'Rule-of-thirds lines for composition.'), () => prefs.guides.thirds),
+    bind(toggle('Center lines', prefs.guides.center, (v) => setGuides({ center: v })), () => prefs.guides.center),
+  ),
+  section(
+    'Line style',
+    null,
+    (() => {
+      const input = h('input', { type: 'color', value: prefs.guides.color, id: 'guide-color' });
+      input.addEventListener('input', () => setGuides({ color: input.value }));
+      onSync(() => (input.value = prefs.guides.color));
+      return h('div', { class: 'field color' }, h('label', { for: 'guide-color' }, 'Color'), input);
+    })(),
+    bind(slider({ label: 'Line width', min: 0.5, max: 6, step: 0.5, value: prefs.guides.width, format: (v) => `${v} px`, onInput: (v) => setGuides({ width: v }) }), () => prefs.guides.width),
+    bind(slider({ label: 'Opacity', min: 10, max: 100, value: prefs.guides.opacity, format: pct, onInput: (v) => setGuides({ opacity: v }) }), () => prefs.guides.opacity),
+  ),
+);
+
+// ---------- Practice tab ----------
+
+const STEPS: { title: string; text: string; apply: Partial<RenderSettings> }[] = [
+  { title: 'Big shapes', text: 'Draw the biggest shapes with light lines.', apply: { view: 'sketch', sketchMode: 'shapes' } },
+  { title: 'Outline', text: 'Make the outlines more exact.', apply: { view: 'sketch', sketchMode: 'lines' } },
+  { title: 'Light and shadow', text: 'Fill all shadow shapes with one flat tone.', apply: { view: 'values', levels: 2, notan: false } },
+  { title: 'Middle tones', text: 'Add the middle tones. Then add the darkest darks.', apply: { view: 'values', levels: 4, notan: false } },
+  { title: 'Details', text: 'Look at the photo. Add small details and sharp edges.', apply: { view: 'photo', color: true } },
+];
+const stepList = h('ol', { class: 'guided-steps' });
+function goStep(i: number): void {
+  stepIndex = Math.max(0, Math.min(STEPS.length - 1, i));
+  setRender({ ...STEPS[stepIndex].apply, highlight: -1 });
+  renderSteps();
+  say(`Step ${stepIndex + 1} of ${STEPS.length}: ${STEPS[stepIndex].text}`);
+}
+function renderSteps(): void {
+  stepList.replaceChildren(
+    ...STEPS.map((s, i) => {
+      const b = h('button', { type: 'button', class: 'step', 'aria-current': i === stepIndex ? 'step' : null }, h('b', {}, `${i + 1}. ${s.title}`), h('span', {}, s.text));
+      b.addEventListener('click', () => goStep(i));
+      return h('li', {}, b);
+    }),
+  );
+}
+renderSteps();
+
+const timerDisplay = h('div', { class: 'timer-display', 'aria-live': 'off' }, Timer.format(prefs.timerSeconds));
+const timerChip = $('#timer-chip');
+const startBtn = button('Start', () => (timer.running ? timer.pause() : timer.start()), { icon: icons.play, cls: 'primary' });
+const timer = new Timer(
+  (t) => {
+    const text = Timer.format(t.left);
+    timerDisplay.textContent = text;
+    timerChip.textContent = text;
+    timerChip.hidden = !t.running && t.left === t.total;
+    timerChip.classList.toggle('done', t.left <= 0);
+    startBtn.innerHTML = `${t.running ? icons.pause : icons.play}<span>${t.running ? 'Pause' : 'Start'}</span>`;
+  },
+  () => {
+    say('Time is up. Put down your pencil.');
+    if (prefs.sound) beep();
+    document.body.classList.add('flash');
+    setTimeout(() => document.body.classList.remove('flash'), 900);
+  },
+);
+timer.set(prefs.timerSeconds);
+
+const overlayControls = h('div', { class: 'overlay-controls', hidden: true });
+fileDrawing.addEventListener('change', async () => {
+  const f = fileDrawing.files?.[0];
+  fileDrawing.value = '';
+  if (!f) return;
+  try {
+    const canvas = await loadBlob(f);
+    drawing = { canvas, opacity: 50, blend: 'normal', scale: 100, dx: 0, dy: 0 };
+    viewer.setDrawing(drawing);
+    overlayControls.hidden = false;
+    syncAll();
+    say('Your drawing is on top. Change the opacity to compare.');
+  } catch {
+    say('Could not open your drawing.');
+  }
+});
+function setDrawing(patch: Partial<DrawingOverlay>): void {
+  if (!drawing) return;
+  Object.assign(drawing, patch);
+  viewer.setDrawing(drawing);
+}
+overlayControls.append(
+  bind(slider({ label: 'Opacity', min: 0, max: 100, value: 50, format: pct, onInput: (v) => setDrawing({ opacity: v }) }), () => drawing?.opacity ?? 50),
+  bind(
+    segmented(
+      'Mode',
+      [
+        { value: 'normal', label: 'Normal' },
+        { value: 'difference', label: 'Difference' },
+      ],
+      'normal',
+      (v) => setDrawing({ blend: v }),
+    ),
+    () => drawing?.blend ?? 'normal',
+  ),
+  h('p', { class: 'hint' }, 'Difference: areas that match become dark. Bright areas show mistakes.'),
+  bind(slider({ label: 'Size', min: 50, max: 150, value: 100, format: pct, onInput: (v) => setDrawing({ scale: v }) }), () => drawing?.scale ?? 100),
+  bind(slider({ label: 'Move left / right', min: -50, max: 50, value: 0, format: pct, onInput: (v) => setDrawing({ dx: v }) }), () => drawing?.dx ?? 0),
+  bind(slider({ label: 'Move up / down', min: -50, max: 50, value: 0, format: pct, onInput: (v) => setDrawing({ dy: v }) }), () => drawing?.dy ?? 0),
+  button(
+    'Remove my drawing',
+    () => {
+      drawing = null;
+      viewer.setDrawing(null);
+      overlayControls.hidden = true;
+    },
+    { icon: icons.trash, cls: 'quiet' },
+  ),
+);
+
+tabBodies.get('practice')!.append(
+  section('Guided steps', 'Draw in this order. Click a step to see the best view for it.', stepList, button('Next step', () => goStep(stepIndex + 1), { icon: icons.next, cls: 'primary' })),
+  section(
+    'Timer',
+    'Timed drawing helps you work fast and see the big shapes.',
+    bind(
+      segmented(
+        'Time',
+        [
+          { value: '30', label: '30 s' },
+          { value: '60', label: '1 min' },
+          { value: '120', label: '2 min' },
+          { value: '300', label: '5 min' },
+          { value: '600', label: '10 min' },
+        ],
+        String(prefs.timerSeconds) as '60',
+        (v) => {
+          prefs.timerSeconds = Number(v);
+          persist();
+          timer.set(Number(v));
+        },
+      ),
+      () => String(prefs.timerSeconds) as '60',
+    ),
+    timerDisplay,
+    h('div', { class: 'row' }, startBtn, button('Reset', () => timer.reset(), { icon: icons.reset })),
+    bind(
+      toggle('Sound at the end', prefs.sound, (v) => {
+        prefs.sound = v;
+        persist();
+      }),
+      () => prefs.sound,
+    ),
+  ),
+  section('Check my drawing', 'Put a photo of your drawing over the reference. Then find the differences.', button('Open my drawing', () => fileDrawing.click(), { icon: icons.open }), overlayControls),
+  section('Focus mode', 'Hides all buttons. Shows only the image.', button('Start focus mode', () => setFocus(true), { icon: icons.focus })),
+);
+
+// ---------- Save tab ----------
+
+const VIEW_NAMES: Record<View, string> = { photo: 'Photo', values: 'Value study', sketch: 'Sketch' };
+const nameInput = h('input', { type: 'text', id: 'study-name', placeholder: 'Study name', maxlength: 80 });
+
+function studyTitle(): string {
+  return nameInput.value.trim() || photoName.replace(/\.[a-z0-9]+$/i, '') || 'My study';
+}
+
+async function saveToGallery(): Promise<void> {
+  if (!working) return;
+  try {
+    const thumbCanvas = newCanvas(Math.round((320 * working.width) / Math.max(working.width, working.height)), Math.round((320 * working.height) / Math.max(working.width, working.height)));
+    thumbCanvas.getContext('2d')!.drawImage(viewer.canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+    const study: Study = {
+      id: Date.now(),
+      name: studyTitle(),
+      created: Date.now(),
+      thumb: await canvasToBlob(thumbCanvas, 'image/jpeg', 0.85),
+      image: await canvasToBlob(working, 'image/jpeg', 0.92),
+      render: { ...prefs.render, highlight: -1 },
+      guides: { ...prefs.guides },
+    };
+    await gallery.save(study);
+    say(`Saved "${study.name}" to the Gallery.`);
+  } catch (e) {
+    say(`Could not save: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+tabBodies.get('save')!.append(
+  section(
+    'Gallery',
+    'Saves the photo and the settings on this device.',
+    h('div', { class: 'field' }, h('label', { for: 'study-name', class: 'field-label' }, 'Name'), nameInput),
+    button('Save to Gallery', () => void saveToGallery(), { icon: icons.save, cls: 'primary' }),
+    button('Open Gallery', () => void openGallery(), { icon: icons.gallery }),
+  ),
+  section(
+    'Image file',
+    'Downloads the current view as a PNG file.',
+    bind(
+      toggle('Include guides', prefs.exportGuides, (v) => {
+        prefs.exportGuides = v;
+        persist();
+      }),
+      () => prefs.exportGuides,
+    ),
+    button(
+      'Download image',
+      () => {
+        if (!working) return;
+        const name = `sketch-buddy-${prefs.render.view}${prefs.render.view === 'sketch' ? '-' + prefs.render.sketchMode : ''}.png`;
+        void downloadPng(composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null), name);
+      },
+      { icon: icons.download },
+    ),
+  ),
+  section(
+    'Print sheet',
+    'A one-page PDF with the study, the original photo, and the value scale.',
+    button(
+      'Download print sheet (PDF)',
+      async () => {
+        if (!working || !last) return;
+        say('Making the PDF…');
+        try {
+          await downloadPrintSheet({
+            study: composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null),
+            original: working,
+            values: last.values,
+            title: studyTitle(),
+            viewName: VIEW_NAMES[prefs.render.view],
+          });
+          say('The PDF is ready.');
+        } catch (e) {
+          say(`Could not make the PDF: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      },
+      { icon: icons.print },
+    ),
+  ),
+  section(
+    'Reset',
+    'Puts all settings back to the start values.',
+    button(
+      'Reset all settings',
+      () => {
+        Object.assign(prefs.render, structuredClone(DEFAULT_RENDER));
+        Object.assign(prefs.guides, structuredClone(DEFAULT_GUIDES));
+        viewer.setGuides(prefs.guides);
+        persist();
+        syncAll();
+        render();
+        say('All settings are reset.');
+      },
+      { icon: icons.reset, cls: 'quiet' },
+    ),
+  ),
+);
+
+// ---------- Dialogs ----------
+
+function dialogShell(dlg: HTMLDialogElement, title: string, id: string, ...body: (Node | string)[]): void {
+  const close = h('button', { type: 'button', class: 'btn icon-only', 'aria-label': 'Close' });
+  close.innerHTML = icons.close;
+  close.addEventListener('click', () => dlg.close());
+  dlg.replaceChildren(h('div', { class: 'dialog-head' }, h('h2', { id }, title), close), h('div', { class: 'dialog-body' }, ...body));
+}
+for (const dlg of document.querySelectorAll('dialog')) {
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+}
+
+async function openGallery(): Promise<void> {
+  const dlg = $('#dlg-gallery') as HTMLDialogElement;
+  const grid = h('div', { class: 'gallery-grid' });
+  dialogShell(dlg, 'Gallery', 'dlg-gallery-title', h('p', { class: 'hint' }, 'Your saved studies. They stay on this device.'), grid);
+  dlg.showModal();
+  let items: Study[] = [];
+  try {
+    items = await gallery.list();
+  } catch {
+    grid.append(h('p', {}, 'The Gallery is not available in this browser window (for example, in private mode).'));
+    return;
+  }
+  if (!items.length) {
+    grid.append(h('p', { class: 'empty' }, 'No studies yet. Open the Save tab and click "Save to Gallery".'));
+    return;
+  }
+  for (const s of items) {
+    const url = URL.createObjectURL(s.thumb);
+    const card = h(
+      'article',
+      { class: 'card' },
+      h('img', { src: url, alt: s.name, loading: 'lazy' }),
+      h('div', { class: 'card-text' }, h('b', {}, s.name), h('small', {}, new Date(s.created).toLocaleString())),
+    );
+    const actions = h('div', { class: 'row' });
+    actions.append(
+      button(
+        'Open',
+        async () => {
+          dlg.close();
+          Object.assign(prefs.render, s.render, { highlight: -1 });
+          Object.assign(prefs.guides, s.guides);
+          nameInput.value = s.name;
+          syncAll();
+          await useOriginal(await loadBlob(s.image), s.name);
+        },
+        { icon: icons.open, cls: 'primary small' },
+      ),
+      button(
+        'Delete',
+        async () => {
+          if (!confirm(`Delete "${s.name}"? You cannot undo this.`)) return;
+          await gallery.remove(s.id);
+          card.remove();
+          URL.revokeObjectURL(url);
+        },
+        { icon: icons.trash, cls: 'small quiet' },
+      ),
+    );
+    card.append(actions);
+    grid.append(card);
+  }
+}
+
+function openLearn(lessonId = 'start'): void {
+  const dlg = $('#dlg-learn') as HTMLDialogElement;
+  const list = h('nav', { class: 'lesson-list', 'aria-label': 'Lessons' });
+  const article = h('article', { class: 'lesson' });
+  const show = (id: string) => {
+    const l = LESSONS.find((x) => x.id === id) ?? LESSONS[0];
+    for (const b of list.querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === l.id));
+    article.innerHTML = '';
+    article.append(h('h3', {}, l.title), h('p', { class: 'summary' }, h('b', {}, l.summary), h('span', { class: 'minutes' }, ` ⏱ ${l.minutes} min`)), h('div', { html: l.body }));
+    article.scrollTop = 0;
+  };
+  for (const l of LESSONS) {
+    const b = h('button', { type: 'button', 'data-id': l.id }, l.title);
+    b.addEventListener('click', () => show(l.id));
+    list.append(b);
+  }
+  dialogShell(dlg, 'Learn', 'dlg-learn-title', h('div', { class: 'learn' }, list, article));
+  show(lessonId);
+  dlg.showModal();
+}
+
+const KEYS: [string, string][] = [
+  ['O', 'Open a photo'],
+  ['1 / 2 / 3', 'Photo / Values / Sketch view'],
+  ['[ and ]', 'Fewer or more tones'],
+  ['C', 'Color on or off'],
+  ['F', 'Flip left to right'],
+  ['R', 'Rotate 90°'],
+  ['G', 'Grid on or off'],
+  ['L', 'Outlines on or off'],
+  ['N', 'Notan on or off'],
+  ['I', 'Eyedropper on or off'],
+  ['+ and −', 'Zoom in or out'],
+  ['0', 'Fit the image to the screen'],
+  ['T', 'Start or pause the timer'],
+  ['M', 'Focus mode'],
+  ['Esc', 'Close, cancel, or leave focus mode'],
+  ['?', 'This help'],
+];
+
+function openHelp(): void {
+  const dlg = $('#dlg-help') as HTMLDialogElement;
+  dialogShell(
+    dlg,
+    'Help',
+    'dlg-help-title',
+    h('h3', {}, 'Start in 3 steps'),
+    h(
+      'ol',
+      { class: 'steps' },
+      h('li', {}, 'Click ', h('b', {}, 'Open photo'), '. Or drag a photo onto the page. Or paste a photo.'),
+      h('li', {}, 'Choose ', h('b', {}, 'Values'), ' to see light and dark. Choose ', h('b', {}, 'Sketch'), ' to see a drawing guide.'),
+      h('li', {}, 'Draw on paper. Use ', h('b', {}, 'Guides'), ' and ', h('b', {}, 'Practice'), ' to check your drawing.'),
+    ),
+    h('p', {}, button('Open the lessons', () => {
+      dlg.close();
+      openLearn();
+    }, { icon: icons.learn })),
+    h('h3', {}, 'Keyboard keys'),
+    h('table', { class: 'keys' }, h('tbody', {}, ...KEYS.map(([k, v]) => h('tr', {}, h('th', {}, h('kbd', {}, k)), h('td', {}, v))))),
+    h('h3', {}, 'Mouse and touch'),
+    h('ul', {}, h('li', {}, 'Drag to move the image.'), h('li', {}, 'Use the mouse wheel or two fingers to zoom.'), h('li', {}, 'Double-click to fit the image.')),
+    h('h3', {}, 'Privacy'),
+    h('p', {}, 'All work happens on your device. The app does not upload your photos. The app has no ads and no tracking.'),
+    h('h3', {}, 'Credits'),
+    h(
+      'p',
+      { class: 'small' },
+      'AI line art model: "Informative Drawings" by Caroline Chan (MIT license). ONNX version by Joseph Rocca. Runtime: ONNX Runtime Web (MIT license). PDF: jsPDF (MIT license).',
+    ),
+  );
+  dlg.showModal();
+}
+
+// ---------- Keyboard ----------
+
+window.addEventListener('keydown', (e) => {
+  const target = e.target as HTMLElement;
+  if (e.key === 'Escape') {
+    if (document.querySelector('dialog[open]')) return;
+    if (viewer.tool === 'crop') cancelCrop();
+    else if (document.body.classList.contains('focus')) setFocus(false);
+    else if (!probeEl.hidden) probeEl.hidden = true;
+    else if (viewer.tool === 'eyedropper') setEyedropper(false);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (target.closest('input, textarea, select, dialog[open]') && !(target instanceof HTMLInputElement && (target.type === 'range' || target.type === 'checkbox')))
+    return;
+  if (target instanceof HTMLInputElement && target.type === 'range' && e.key.startsWith('Arrow')) return;
+  const actions: Record<string, () => void> = {
+    o: () => filePhoto.click(),
+    '1': () => selectTab('photo'),
+    '2': () => selectTab('values'),
+    '3': () => selectTab('sketch'),
+    '[': () => changeLevels(-1),
+    ']': () => changeLevels(1),
+    c: () => setRender({ color: !prefs.render.color, view: 'photo' }),
+    f: () => void flip('h'),
+    r: () => void rotate(),
+    g: () => setGuides({ grid: !prefs.guides.grid }),
+    l: () => setRender({ outlines: !prefs.render.outlines, view: 'values' }),
+    n: () => setRender({ notan: !prefs.render.notan, view: 'values', highlight: -1 }),
+    i: () => setEyedropper(viewer.tool !== 'eyedropper'),
+    '+': () => viewer.zoomBy(1.25),
+    '=': () => viewer.zoomBy(1.25),
+    '-': () => viewer.zoomBy(1 / 1.25),
+    '0': () => viewer.fit(),
+    t: () => (timer.running ? timer.pause() : timer.start()),
+    m: () => setFocus(!document.body.classList.contains('focus')),
+    '?': () => openHelp(),
+  };
+  const action = actions[e.key.toLowerCase()];
+  if (action) {
+    e.preventDefault();
+    action();
+  }
+});
+
+// ---------- Start ----------
+
+// The AI runs by itself only if the model is already saved on this device.
+if ('caches' in window) {
+  caches
+    .open('sb-large-files')
+    .then((c) => c.keys())
+    .then((keys) => (aiSeen = keys.some((k) => k.url.endsWith('.onnx'))))
+    .catch(() => undefined);
+}
+
+window.addEventListener('resize', () => last && updateValueViews());
+syncAll();
+selectTab(prefs.tab);
+updateSketchControls();
+viewer.setGuides(prefs.guides);
+void useOriginal(sampleImage(), 'Sample still life').then(() => say('This is a sample image. Click "Open photo" to use your own photo.'));
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+  });
+}

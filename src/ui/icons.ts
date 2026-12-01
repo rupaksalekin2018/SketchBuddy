@@ -1,0 +1,35 @@
+/** Simple line icons (24 × 24). They use the text color. */
+const icon = (body: string) =>
+  `<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const icons = {
+  logo: `<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#e9e5dc"/><rect x="4" y="18" width="8" height="10" fill="#222"/><rect x="12" y="18" width="8" height="10" fill="#777"/><rect x="20" y="18" width="8" height="10" fill="#bbb"/><path d="M7 14 L20 4 L24 8 L11 18 L6 19 Z" fill="#222"/><path d="M20 4 L24 8" stroke="#e9e5dc" stroke-width="1.2"/></svg>`,
+  open: icon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  camera: icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  gallery: icon('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),
+  learn: icon('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M8 7h7"/>'),
+  help: icon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/>'),
+  focus: icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  fit: icon('<rect x="5" y="5" width="14" height="14" rx="1"/><path d="M9 12h6M12 9v6"/>'),
+  zoomIn: icon('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/>'),
+  zoomOut: icon('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>'),
+  flipH: icon('<path d="M12 3v18"/><path d="M8 7 3 12l5 5z"/><path d="M16 7l5 5-5 5z"/>'),
+  flipV: icon('<path d="M3 12h18"/><path d="M7 8l5-5 5 5z"/><path d="M7 16l5 5 5-5z"/>'),
+  rotate: icon('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+  crop: icon('<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/>'),
+  eyedropper: icon('<path d="M14 4l6 6"/><path d="M17 7 7 17l-3 1 1-3L15 5"/><path d="M15 3l6 6"/>'),
+  move: icon('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),
+  play: icon('<path d="M7 4l13 8-13 8z"/>'),
+  pause: icon('<path d="M7 4h4v16H7zM14 4h4v16h-4z"/>'),
+  reset: icon('<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/>'),
+  download: icon('<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>'),
+  save: icon('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><rect x="8" y="13" width="8" height="5"/>'),
+  trash: icon('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>'),
+  plus: icon('<path d="M12 5v14M5 12h14"/>'),
+  minus: icon('<path d="M5 12h14"/>'),
+  close: icon('<path d="M6 6l12 12M18 6 6 18"/>'),
+  check: icon('<path d="M5 12l5 5 9-10"/>'),
+  next: icon('<path d="M9 5l7 7-7 7"/>'),
+  print: icon('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1"/><path d="M6 14h12v7H6z"/>'),
+  sparkle: icon('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
+};

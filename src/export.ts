@@ -1,0 +1,111 @@
+import { lightnessToGray, valuePercent } from './filters/color';
+import type { ValuesInfo } from './pipeline';
+import type { GuideSettings } from './settings';
+import { canvasToBlob, newCanvas } from './image/source';
+import { guideLines } from './ui/viewer';
+
+/** Draws the guides on a 2D canvas (for export). */
+export function drawGuides(ctx: CanvasRenderingContext2D, g: GuideSettings, w: number, h: number): void {
+  const { lines, dashed } = guideLines(g, w, h);
+  if (!lines.length && !dashed.length) return;
+  ctx.save();
+  ctx.strokeStyle = g.color;
+  ctx.globalAlpha = g.opacity / 100;
+  ctx.lineWidth = Math.max(1, g.width * Math.max(1, Math.max(w, h) / 1000));
+  const stroke = (l: [number, number, number, number]) => {
+    ctx.beginPath();
+    ctx.moveTo(l[0], l[1]);
+    ctx.lineTo(l[2], l[3]);
+    ctx.stroke();
+  };
+  lines.forEach(stroke);
+  ctx.setLineDash([ctx.lineWidth * 4, ctx.lineWidth * 3]);
+  dashed.forEach(stroke);
+  ctx.restore();
+}
+
+/** The current view as a new canvas, with or without guides. */
+export function composeView(view: HTMLCanvasElement, guides: GuideSettings | null): HTMLCanvasElement {
+  const c = newCanvas(view.width, view.height);
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(view, 0, 0);
+  if (guides) drawGuides(ctx, guides, c.width, c.height);
+  return c;
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export async function downloadPng(canvas: HTMLCanvasElement, filename: string): Promise<void> {
+  downloadBlob(await canvasToBlob(canvas, 'image/png'), filename);
+}
+
+/** A one-page PDF: the study, the original, and the value scale. */
+export async function downloadPrintSheet(opts: {
+  study: HTMLCanvasElement;
+  original: HTMLCanvasElement;
+  values: ValuesInfo;
+  title: string;
+  viewName: string;
+}): Promise<void> {
+  const { jsPDF } = await import('jspdf');
+  const landscape = opts.study.width > opts.study.height * 1.15;
+  const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  const m = 12;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text(opts.title, m, m + 4);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(90);
+  doc.text(`${opts.viewName} · ${new Date().toLocaleDateString()} · Made with Sketch Buddy`, m, m + 10);
+  doc.setTextColor(0);
+
+  // Main image
+  const top = m + 15;
+  const scaleH = 26;
+  const boxW = pw - 2 * m;
+  const boxH = ph - top - m - scaleH - 4;
+  const s = Math.min(boxW / opts.study.width, boxH / opts.study.height);
+  const iw = opts.study.width * s;
+  const ih = opts.study.height * s;
+  const jpeg = (c: HTMLCanvasElement) => c.toDataURL('image/jpeg', 0.92);
+  doc.addImage(jpeg(opts.study), 'JPEG', m + (boxW - iw) / 2, top, iw, ih);
+  doc.setDrawColor(160);
+  doc.rect(m + (boxW - iw) / 2, top, iw, ih);
+
+  // Value scale
+  const y = ph - m - scaleH + 4;
+  doc.setFontSize(9);
+  doc.text('Value scale (0% = black, 100% = white)', m, y - 2);
+  const n = opts.values.n;
+  const thumbW = 40;
+  const sw = Math.min(18, (pw - 2 * m - thumbW - 6) / n);
+  opts.values.display.forEach((v, k) => {
+    const g = lightnessToGray(v);
+    doc.setFillColor(g, g, g);
+    doc.rect(m + k * sw, y, sw, 10, 'FD');
+    doc.setFontSize(7);
+    doc.text(`${valuePercent(v)}%`, m + k * sw + 1, y + 14);
+    doc.text(`${Math.round(opts.values.shares[k] * 100)}% area`, m + k * sw + 1, y + 18);
+  });
+
+  // Original (small)
+  const os = Math.min(thumbW / opts.original.width, (scaleH - 2) / opts.original.height);
+  const ow = opts.original.width * os;
+  const oh = opts.original.height * os;
+  doc.addImage(jpeg(opts.original), 'JPEG', pw - m - ow, ph - m - oh, ow, oh);
+
+  doc.save(`sketch-buddy-print-sheet.pdf`);
+}

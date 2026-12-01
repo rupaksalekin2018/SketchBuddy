@@ -1,0 +1,86 @@
+import type { GroupMethod, ToneStyle } from './filters/quantize';
+
+export type View = 'photo' | 'values' | 'sketch';
+export type SketchMode = 'lines' | 'shading' | 'linesValues' | 'shapes' | 'ai';
+export type Paper = 'white' | 'toned';
+
+/** Settings that change the picture. The image worker reads these. */
+export interface RenderSettings {
+  view: View;
+  /** Photo view: show color (true) or grayscale (false). */
+  color: boolean;
+  /** 0–100. Blur, like squinting your eyes. */
+  squint: number;
+  /** 2–10 tone groups. */
+  levels: number;
+  method: GroupMethod;
+  /** Notan: 2 tones with a split you set. */
+  notan: boolean;
+  /** 0–100. Notan split point. */
+  split: number;
+  /** 0–100. Removes small shapes. */
+  simplify: number;
+  outlines: boolean;
+  /** Tone group to highlight. -1 is none. */
+  highlight: number;
+  dimOthers: boolean;
+  toneStyle: ToneStyle;
+  sketchMode: SketchMode;
+  detail: number;
+  weight: number;
+  cleanup: number;
+  softness: number;
+  paper: Paper;
+}
+
+export const DEFAULT_RENDER: RenderSettings = {
+  view: 'values',
+  color: true,
+  squint: 0,
+  levels: 3,
+  method: 'smart',
+  notan: false,
+  split: 50,
+  simplify: 30,
+  outlines: false,
+  highlight: -1,
+  dimOthers: false,
+  toneStyle: 'scale',
+  sketchMode: 'lines',
+  detail: 50,
+  weight: 25,
+  cleanup: 40,
+  softness: 50,
+  paper: 'white',
+};
+
+/** Lines over the image. */
+export interface GuideSettings {
+  grid: boolean;
+  rows: number;
+  cols: number;
+  /** Square cells: the app works out the columns from the rows. */
+  square: boolean;
+  diagonals: boolean;
+  thirds: boolean;
+  center: boolean;
+  color: string;
+  width: number;
+  opacity: number;
+}
+
+export const DEFAULT_GUIDES: GuideSettings = {
+  grid: false,
+  rows: 4,
+  cols: 4,
+  square: false,
+  diagonals: false,
+  thirds: false,
+  center: false,
+  color: '#ff3b30',
+  width: 1.5,
+  opacity: 80,
+};
+
+export const MIN_LEVELS = 2;
+export const MAX_LEVELS = 10;

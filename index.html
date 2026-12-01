@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sketch Buddy</title>
+    <meta name="description" content="Sketch Buddy helps you learn to draw. See the values of any photo, and change any photo into a line drawing or a shaded sketch. Free. Works offline. Photos stay on your device." />
+    <meta name="theme-color" content="#2b2b2b" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  </head>
+  <body>
+    <a class="skip" href="#panel">Skip to the controls</a>
+
+    <header class="topbar">
+      <div class="brand"><span id="logo"></span><span>Sketch Buddy</span></div>
+      <div class="timer-chip" id="timer-chip" hidden></div>
+      <nav class="top-actions" aria-label="Main actions">
+        <button type="button" class="btn primary" id="btn-open" title="Open a photo (O)"></button>
+        <button type="button" class="btn" id="btn-camera" title="Take a photo"></button>
+        <button type="button" class="btn" id="btn-gallery" title="Your saved studies"></button>
+        <button type="button" class="btn" id="btn-learn" title="Short lessons"></button>
+        <button type="button" class="btn icon-only" id="btn-help" title="Help and keyboard keys (?)"></button>
+        <button type="button" class="btn icon-only" id="btn-focus" title="Focus mode: show only the image (M)"></button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="viewer" id="viewer" aria-label="Image">
+        <div class="viewer-ui toolbar" role="toolbar" aria-label="Image tools" id="toolbar"></div>
+        <div class="viewer-ui crop-bar" id="crop-bar" hidden></div>
+        <div class="viewer-ui busy" id="busy" hidden><span class="spinner" aria-hidden="true"></span><span>Working…</span></div>
+        <div class="viewer-ui probe" id="probe" hidden></div>
+        <div class="viewer-ui focus-exit" id="focus-exit" hidden></div>
+        <div class="drop-hint" id="drop-hint" hidden><div>Drop the photo here</div></div>
+      </section>
+
+      <aside class="panel" id="panel" aria-label="Controls">
+        <div class="tabs" role="tablist" aria-label="Control groups" id="tabs"></div>
+        <div class="tab-bodies" id="tab-bodies"></div>
+      </aside>
+    </main>
+
+    <footer class="status">
+      <span id="status-size"></span>
+      <span id="status-zoom"></span>
+      <span id="status-msg" role="status" aria-live="polite"></span>
+    </footer>
+
+    <dialog id="dlg-gallery" class="dialog wide" aria-labelledby="dlg-gallery-title"></dialog>
+    <dialog id="dlg-learn" class="dialog wide" aria-labelledby="dlg-learn-title"></dialog>
+    <dialog id="dlg-help" class="dialog" aria-labelledby="dlg-help-title"></dialog>
+
+    <input type="file" id="file-photo" accept="image/*" hidden />
+    <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
+    <input type="file" id="file-drawing" accept="image/*" hidden />
+
+    <noscript>Sketch Buddy needs JavaScript. Please turn on JavaScript.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
