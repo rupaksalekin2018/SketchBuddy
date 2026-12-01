@@ -19,13 +19,14 @@ Sketch Buddy is a free web app for people who learn to draw.
 ## Contents
 
 1. [Start in 3 steps](#1-start-in-3-steps)
-2. [What Sketch Buddy can do](#2-what-sketch-buddy-can-do)
-3. [Install the app](#3-install-the-app)
-4. [Privacy](#4-privacy)
-5. [Help](#5-help)
-6. [For developers](#6-for-developers)
-7. [Writing rules](#7-writing-rules)
-8. [Credits and license](#8-credits-and-license)
+2. [Portrait tutorial](#2-portrait-tutorial)
+3. [What Sketch Buddy can do](#3-what-sketch-buddy-can-do)
+4. [Install the app](#4-install-the-app)
+5. [Privacy](#5-privacy)
+6. [Help](#6-help)
+7. [For developers](#7-for-developers)
+8. [Writing rules](#8-writing-rules)
+9. [Credits and license](#9-credits-and-license)
 
 ---
 
@@ -43,9 +44,32 @@ The full guide is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 
 ---
 
-## 2. What Sketch Buddy can do
+## 2. Portrait tutorial
 
-### 2.1 Value study
+⏱ About 2 hours. Level: beginner.
+
+The tutorial takes you from a blank page to a finished portrait in 13 steps. Each step sets up Sketch Buddy for you.
+
+![The portrait tutorial in Sketch Buddy. Blue outlines show the big shapes on the photo.](docs/images/tutorial/step-04.jpg)
+
+| Part | Steps |
+|---|---|
+| Get ready | 1. Get ready · 2. Test and prepare the photo · 3. Draw the frame |
+| Big shapes | 4. Block in the silhouette · 5. Map the big dark shapes · 6. Check the shapes |
+| Tones | 7. Fill the dark shapes · 8. Add the middle tone · 9. Add smaller shapes |
+| Finish | 10. Squint and compare · 11. Add details · 12. Highlights and darkest darks · 13. Finish and review |
+
+1. Open the app.
+2. Open the **Practice** tab.
+3. Click **Start the tutorial**.
+
+Read the full tutorial with screenshots: [docs/TUTORIAL-PORTRAIT.md](docs/TUTORIAL-PORTRAIT.md).
+
+---
+
+## 3. What Sketch Buddy can do
+
+### 3.1 Value study
 
 | Tool | What it does |
 |---|---|
@@ -59,7 +83,7 @@ The full guide is in [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 | **Eyedropper** | Shows the value of any point as a percent. |
 | **Squint** | Blurs the details, so you see the big shapes. |
 
-### 2.2 Sketch Maker
+### 3.2 Sketch Maker
 
 The Sketch Maker changes a photo into a drawing guide.
 
@@ -73,7 +97,7 @@ The Sketch Maker changes a photo into a drawing guide.
 | **Big shapes** | Simple blocks. Draw these first. |
 | **AI line art** | Lines like an artist draws them. An AI model makes them on your device. |
 
-### 2.3 Photo tools
+### 3.3 Photo tools
 
 | Tool | What it does |
 |---|---|
@@ -87,7 +111,7 @@ The Sketch Maker changes a photo into a drawing guide.
 
 ![Sketch Buddy shows a photo of a coffee cup with only 6 colors.](docs/images/colors.jpg)
 
-### 2.4 Guides and measuring
+### 3.4 Guides and measuring
 
 | Tool | What it does |
 |---|---|
@@ -97,18 +121,18 @@ The Sketch Maker changes a photo into a drawing guide.
 | **Measure** | Shows the angle and the length of a line that you draw. |
 | **Unit** | Makes 1 length the unit. Other lengths show as a number of units. |
 
-### 2.5 Practice
+### 3.5 Practice
 
 | Tool | What it does |
 |---|---|
-| **Guided steps** | Shows the correct view for each step of a drawing. |
+| **Portrait tutorial** | 13 steps from a blank page to a finished portrait. Each step sets up the app. |
 | **Timer** | Counts down from 30 seconds to 10 minutes. |
 | **Photo set** | Opens many photos. The timer can go to the next photo. |
 | **Check my drawing** | Puts a photo of your drawing over the reference. |
 | **Focus mode** | Hides all controls. Shows only the image. |
 | **Learn** | 14 short lessons, exercises and a glossary. |
 
-### 2.6 Save and settings
+### 3.6 Save and settings
 
 | Tool | What it does |
 |---|---|
@@ -120,7 +144,7 @@ The Sketch Maker changes a photo into a drawing guide.
 
 ---
 
-## 3. Install the app
+## 4. Install the app
 
 You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
@@ -134,7 +158,7 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
 ---
 
-## 4. Privacy
+## 5. Privacy
 
 - Sketch Buddy has no server. All image work happens in your browser.
 - The app does not upload your photos.
@@ -143,7 +167,7 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
 ---
 
-## 5. Help
+## 6. Help
 
 - In the app, click the **?** button or press the **?** key.
 - Read the [User Guide](docs/USER-GUIDE.md). Part 13 has answers to common problems.
@@ -151,13 +175,13 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
 ---
 
-## 6. For developers
+## 7. For developers
 
 > **Summary:** Sketch Buddy is a static web app. It uses TypeScript and Vite. It has no server.
 
 The full guide is in [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md).
 
-### 6.1 Run the app on your computer
+### 7.1 Run the app on your computer
 
 ⏱ 5 minutes. You need Node.js 20 or newer.
 
@@ -187,7 +211,7 @@ The full guide is in [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md).
 
 5. Open the address that the terminal shows. Usually it is http://localhost:5173/.
 
-### 6.2 Commands
+### 7.2 Commands
 
 | Command | What it does |
 |---|---|
@@ -198,7 +222,7 @@ The full guide is in [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md).
 | `npm run preview` | Shows the files from the `dist` folder. |
 | `npm run smoke` | Runs the browser test. Playwright must be installed. |
 
-### 6.3 Put the app on GitHub Pages
+### 7.3 Put the app on GitHub Pages
 
 ⏱ 5 minutes. Do this one time.
 
@@ -214,7 +238,7 @@ After this, each push to the `main` branch updates the app.
 
 ---
 
-## 7. Writing rules
+## 8. Writing rules
 
 All text in this project follows the rules in [docs/WRITING-RULES.md](docs/WRITING-RULES.md). The rules come from ASD-STE100 Simplified Technical English.
 
@@ -225,7 +249,7 @@ All text in this project follows the rules in [docs/WRITING-RULES.md](docs/WRITI
 
 ---
 
-## 8. Credits and license
+## 9. Credits and license
 
 - Sketch Buddy has the MIT license. Read [LICENSE](LICENSE).
 - The AI line art model is "Informative Drawings" by Caroline Chan (MIT license). Joseph Rocca made the ONNX version.

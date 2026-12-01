@@ -101,6 +101,8 @@ src/image/source.ts            Open, crop, rotate and flip a photo
 src/ui/                        Viewer, controls and icons
 src/workers/                   Image worker and AI worker
 src/content/learn.ts           The Learn lessons
+src/content/tutorial.ts        The portrait tutorial (text and app set-up for each step)
+src/content/tutorial-md.ts     Makes docs/TUTORIAL-PORTRAIT.md from the tutorial
 src/storage.ts                 Gallery (IndexedDB) and settings (localStorage)
 src/export.ts                  PNG and PDF export
 src/sw-template.js             Service worker template
@@ -268,6 +270,20 @@ The workflow runs `npm test` before the build. If a test fails, GitHub does not 
 ---
 
 ## 11. Rules for changes
+
+### Change the portrait tutorial
+
+1. Change the text or the set-up in `src/content/tutorial.ts`.
+2. Make the document again:
+
+   ```bash
+   UPDATE_DOCS=1 npx vitest run tests/tutorial.test.ts
+   ```
+
+3. If a screenshot must change, replace the file in `docs/images/tutorial`.
+4. Run `npm test`. The test fails if the document is old or a sentence is too long.
+
+### General rules
 
 1. Keep all image work in the workers or in `src/filters`.
 2. Write filters as pure functions. Add a unit test for each filter.

@@ -1,5 +1,6 @@
 import './style.css';
 import { LESSONS } from './content/learn';
+import { boldHtml, MATERIALS, MISTAKES, TUTORIAL, TUTORIAL_SUMMARY, TUTORIAL_TITLE, type TutorialStep } from './content/tutorial';
 import { AiEngine, Engine } from './engine';
 import { composeView, downloadPng, downloadPrintSheet } from './export';
 import { lightnessToGray, valuePercent } from './filters/color';
@@ -57,6 +58,10 @@ interface Prefs {
   hints: boolean;
   /** The welcome window was shown. */
   welcomed: boolean;
+  /** The current step of the portrait tutorial. -1 means "not started". */
+  tutorialStep: number;
+  /** Ticked items of "Check your drawing", for each tutorial step. */
+  tutorialChecks: Record<string, boolean[]>;
 }
 
 const DEFAULT_PREFS: Prefs = {
@@ -72,6 +77,8 @@ const DEFAULT_PREFS: Prefs = {
   textSize: 'normal',
   hints: true,
   welcomed: false,
+  tutorialStep: -1,
+  tutorialChecks: {},
 };
 
 const prefs: Prefs = loadPrefs(structuredClone(DEFAULT_PREFS));
@@ -85,7 +92,6 @@ let last: RenderResult | null = null;
 let imageVersion = 0;
 let aiVersion = -1;
 let aiRunning = false;
-let stepIndex = -1;
 let drawing: DrawingOverlay | null = null;
 
 const syncers: (() => void)[] = [];
@@ -210,7 +216,6 @@ async function useOriginal(canvas: HTMLCanvasElement, name: string): Promise<voi
   original = canvas;
   photoName = name;
   edits = structuredClone(NO_EDITS);
-  stepIndex = -1;
   setRender({ highlight: -1 }, false);
   await rebuild(true);
   say(`Opened: ${name}`);
@@ -440,7 +445,10 @@ function setMeasure(on: boolean): void {
   if (on && viewer.tool === 'eyedropper') setEyedropper(false);
   viewer.setTool(on ? 'measure' : 'move');
   measureBtn.setAttribute('aria-pressed', String(on));
+  const wasOn = !measureBar.hidden;
   measureBar.hidden = !on;
+  // Fit again only when the bar opens or closes. Then the zoom does not change without a reason.
+  if (wasOn !== on) fitAboveBar(on ? measureBar : null);
   if (on) say('Measure is on. Drag on the image to draw a line.');
   else {
     // "Done" removes all lines and the unit.
@@ -493,6 +501,12 @@ async function rotate(): Promise<void> {
 }
 
 const cropBar = $('#crop-bar');
+
+/** Fits the image above a bar at the bottom of the image area (or uses the full area). */
+function fitAboveBar(bar: HTMLElement | null): void {
+  viewer.bottomInset = bar ? bar.offsetHeight + 24 : 0;
+  viewer.fit();
+}
 cropBar.append(
   h('span', {}, 'Drag the box or its corners.'),
   button('Apply crop', () => void applyCrop(), { icon: icons.check, cls: 'primary small' }),
@@ -501,12 +515,14 @@ cropBar.append(
 function startCrop(): void {
   if (!working) return;
   setEyedropper(false);
-  viewer.startCrop();
   cropBar.hidden = false;
+  fitAboveBar(cropBar);
+  viewer.startCrop();
 }
 async function applyCrop(): Promise<void> {
   const c = viewer.endCrop();
   cropBar.hidden = true;
+  fitAboveBar(null);
   if (!c) return;
   edits = { ...edits, crop: combineCrop(edits.crop, c) };
   await rebuild(true);
@@ -515,6 +531,7 @@ async function applyCrop(): Promise<void> {
 function cancelCrop(): void {
   viewer.endCrop();
   cropBar.hidden = true;
+  fitAboveBar(null);
 }
 async function resetPhoto(): Promise<void> {
   edits = structuredClone(NO_EDITS);
@@ -1083,30 +1100,123 @@ tabBodies.get('guides')!.append(
 
 // ---------- Practice tab ----------
 
-const STEPS: { title: string; text: string; apply: Partial<RenderSettings> }[] = [
-  { title: 'Big shapes', text: 'Draw the biggest shapes with light lines.', apply: { view: 'sketch', sketchMode: 'shapes' } },
-  { title: 'Outline', text: 'Make the outlines more exact.', apply: { view: 'sketch', sketchMode: 'lines' } },
-  { title: 'Light and shadow', text: 'Fill all shadow shapes with one flat tone.', apply: { view: 'values', levels: 2, notan: false } },
-  { title: 'Middle tones', text: 'Add the middle tones. Then add the darkest darks.', apply: { view: 'values', levels: 4, notan: false } },
-  { title: 'Details', text: 'Look at the photo. Add small details and sharp edges.', apply: { view: 'photo', color: true } },
-];
-const stepList = h('ol', { class: 'guided-steps' });
-function goStep(i: number): void {
-  stepIndex = Math.max(0, Math.min(STEPS.length - 1, i));
-  setRender({ ...STEPS[stepIndex].apply, highlight: -1 });
-  renderSteps();
-  say(`Step ${stepIndex + 1} of ${STEPS.length}: ${STEPS[stepIndex].text}`);
+// Portrait tutorial: one step at a time. Each step sets up the app for that step.
+
+const tutorialEl = h('div', { class: 'tutorial', 'aria-live': 'polite' });
+
+function tutorialChecks(id: string): boolean[] {
+  return prefs.tutorialChecks[id] ?? [];
 }
-function renderSteps(): void {
-  stepList.replaceChildren(
-    ...STEPS.map((s, i) => {
-      const b = h('button', { type: 'button', class: 'step', 'aria-current': i === stepIndex ? 'step' : null }, h('b', {}, `${i + 1}. ${s.title}`), h('span', {}, s.text));
-      b.addEventListener('click', () => goStep(i));
-      return h('li', {}, b);
+
+function applyTutorialSetup(step: TutorialStep): void {
+  const s = step.setup;
+  setEyedropper(false);
+  if (s.render) setRender({ highlight: -1, ...s.render });
+  if (s.guides) setGuides(s.guides);
+  setMeasure(!!s.measure);
+}
+
+function goTutorial(index: number): void {
+  prefs.tutorialStep = Math.max(0, Math.min(TUTORIAL.length - 1, index));
+  persist();
+  const step = TUTORIAL[prefs.tutorialStep];
+  applyTutorialSetup(step);
+  renderTutorial();
+  tutorialEl.scrollIntoView({ block: 'start' });
+  say(`Step ${prefs.tutorialStep + 1} of ${TUTORIAL.length}: ${step.title}. The app is set up for this step.`);
+}
+
+function renderTutorial(): void {
+  const i = prefs.tutorialStep;
+  if (i < 0) {
+    tutorialEl.replaceChildren(
+      h('ul', { class: 'tutorial-summary' }, ...TUTORIAL_SUMMARY.map((t) => h('li', {}, t))),
+      more('Materials', h('ul', {}, ...MATERIALS.map((t) => h('li', { html: boldHtml(t) })))),
+      more(
+        'Beginner mistakes',
+        h('ul', { class: 'mistakes' }, ...MISTAKES.map((m) => h('li', {}, h('b', {}, m.mistake), ' ', m.fix))),
+      ),
+      button('Start the tutorial', () => goTutorial(0), { icon: icons.play, cls: 'primary' }),
+    );
+    return;
+  }
+  const step = TUTORIAL[i];
+  const checks = tutorialChecks(step.id);
+  const checkList = h(
+    'ul',
+    { class: 'tutorial-checks' },
+    ...step.check.map((c, k) => {
+      const id = `tut-${step.id}-${k}`;
+      const box = h('input', { type: 'checkbox', id, checked: !!checks[k] });
+      box.addEventListener('change', () => {
+        const list = tutorialChecks(step.id).slice();
+        list[k] = box.checked;
+        prefs.tutorialChecks[step.id] = list;
+        persist();
+      });
+      return h('li', {}, box, h('label', { for: id }, c));
     }),
   );
+  const progress = h('progress', { max: TUTORIAL.length, value: i + 1, 'aria-label': `Step ${i + 1} of ${TUTORIAL.length}` });
+  const last = i === TUTORIAL.length - 1;
+  const parts: (HTMLElement | null)[] = [
+    h('div', { class: 'tutorial-head' }, h('span', {}, `Step ${i + 1} of ${TUTORIAL.length}`), h('span', {}, `⏱ ${step.minutes} min`)),
+    progress,
+    h('h4', {}, step.title),
+    h('p', { class: 'tutorial-goal' }, h('b', {}, 'Goal: '), step.goal),
+    button('Set up this step', () => {
+      applyTutorialSetup(step);
+      say('The app is set up for this step.');
+    }, { icon: icons.reset, cls: 'small', title: 'Shows the correct view for this step again' }),
+    h('p', { class: 'hint' }, h('b', {}, 'On the screen: '), step.app),
+    h('h5', {}, 'Do this'),
+    h('ol', { class: 'steps' }, ...step.steps.map((t) => h('li', { html: boldHtml(t) }))),
+    h('h5', {}, 'Check your drawing'),
+    checkList,
+    step.mistake ? h('p', { class: 'tutorial-note mistake' }, h('b', {}, 'Common mistake: '), step.mistake) : null,
+    step.tip ? h('p', { class: 'tutorial-note', html: `<b>Tip:</b> ${boldHtml(step.tip)}` }) : null,
+    h(
+      'div',
+      { class: 'row' },
+      button('Back', () => goTutorial(i - 1), { icon: icons.prev, cls: i === 0 ? 'quiet' : '' }),
+      last
+        ? button('Finish', () => {
+            prefs.tutorialStep = -1;
+            persist();
+            renderTutorial();
+            say('Well done. You finished the portrait tutorial.');
+          }, { icon: icons.check, cls: 'primary' })
+        : button('Next', () => goTutorial(i + 1), { icon: icons.next, cls: 'primary' }),
+    ),
+    more(
+      'All steps',
+      h(
+        'ol',
+        { class: 'guided-steps' },
+        ...TUTORIAL.map((s, k) => {
+          const b = h('button', { type: 'button', class: 'step', 'aria-current': k === i ? 'step' : null }, h('b', {}, `${k + 1}. ${s.title}`), h('span', {}, s.goal));
+          b.addEventListener('click', () => goTutorial(k));
+          return h('li', {}, b);
+        }),
+      ),
+      button('Stop the tutorial', () => {
+        prefs.tutorialStep = -1;
+        persist();
+        renderTutorial();
+      }, { icon: icons.close, cls: 'quiet small' }),
+    ),
+  ];
+  tutorialEl.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));
+  (tutorialEl.querySelector('.row .btn:first-child') as HTMLButtonElement).disabled = i === 0;
 }
-renderSteps();
+renderTutorial();
+
+/** Opens the Practice tab and the tutorial (from the welcome window, for example). */
+function openTutorial(): void {
+  selectTab('practice');
+  if (prefs.tutorialStep < 0) goTutorial(0);
+  else goTutorial(prefs.tutorialStep);
+}
 
 const timerDisplay = h('div', { class: 'timer-display', 'aria-live': 'off' }, Timer.format(prefs.timerSeconds));
 const timerChip = $('#timer-chip');
@@ -1185,7 +1295,7 @@ overlayControls.append(
 );
 
 tabBodies.get('practice')!.append(
-  section('Guided steps', 'Draw in this order. Click a step to see the best view for it.', stepList, button('Next step', () => goStep(stepIndex + 1), { icon: icons.next, cls: 'primary' })),
+  section(TUTORIAL_TITLE, 'Draw a portrait from the first line to the last, one step at a time.', tutorialEl),
   section(
     'Timer',
     'Timed drawing helps you work fast and see the big shapes.',
@@ -1563,6 +1673,19 @@ function openWelcome(): void {
       ),
       button('Use the sample', () => done(), { icon: icons.next }),
     ),
+    h('p', { class: 'hint' }, 'New to drawing? The portrait tutorial guides you from the first line to the last.'),
+    h(
+      'div',
+      { class: 'row' },
+      button(
+        'Start the portrait tutorial',
+        () => {
+          done();
+          openTutorial();
+        },
+        { icon: icons.learn },
+      ),
+    ),
   );
   dlg.addEventListener('close', () => {
     prefs.welcomed = true;
@@ -1587,10 +1710,18 @@ function openHelp(): void {
       h('li', {}, 'Choose ', h('b', {}, 'Values'), ' to see light and dark. Choose ', h('b', {}, 'Sketch'), ' to see a drawing guide.'),
       h('li', {}, 'Draw on paper. Use ', h('b', {}, 'Guides'), ' and ', h('b', {}, 'Practice'), ' to check your drawing.'),
     ),
-    h('p', {}, button('Open the lessons', () => {
-      dlg.close();
-      openLearn();
-    }, { icon: icons.learn })),
+    h(
+      'div',
+      { class: 'row' },
+      button('Open the lessons', () => {
+        dlg.close();
+        openLearn();
+      }, { icon: icons.learn }),
+      button('Open the portrait tutorial', () => {
+        dlg.close();
+        openTutorial();
+      }, { icon: icons.play }),
+    ),
     h('h3', {}, 'Keyboard keys'),
     h('table', { class: 'keys' }, h('tbody', {}, ...KEYS.map(([k, v]) => h('tr', {}, h('th', {}, h('kbd', {}, k)), h('td', {}, v))))),
     h('h3', {}, 'Mouse and touch'),

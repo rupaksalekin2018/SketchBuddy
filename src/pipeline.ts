@@ -265,8 +265,9 @@ export class Pipeline {
     const c = OUTLINE[color] ?? OUTLINE.red;
     const { w, h } = this;
     let edges = bandEdges(bands, w, h);
-    const r = Math.round(sizeScale(w, h) * 0.8);
-    if (r >= 1) edges = maxFilter(edges, w, h, r);
+    // Lines must be easy to see, also on a busy photo.
+    const r = Math.max(1, Math.round(sizeScale(w, h) * 1.2));
+    edges = maxFilter(edges, w, h, r);
     for (let i = 0, j = 0; i < edges.length; i++, j += 4) {
       if (edges[i] > 0) {
         out[j] = c[0];

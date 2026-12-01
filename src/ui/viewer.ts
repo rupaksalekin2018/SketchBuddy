@@ -86,6 +86,8 @@ export class Viewer {
   private ty = 0;
   private fitted = true;
   tool: Tool = 'move';
+  /** Space at the bottom for a bar (crop or measure), so the bar does not cover the image. */
+  bottomInset = 0;
   comparePercent = 0;
   private crop = { x: 0, y: 0, w: 0, h: 0 };
   private pointers = new Map<number, { x: number; y: number }>();
@@ -209,9 +211,14 @@ export class Viewer {
     const r = this.root.getBoundingClientRect();
     if (!this.w || !r.width || !r.height) return;
     const pad = r.width < 500 ? 12 : 32;
-    this.scale = Math.min((r.width - pad * 2) / this.w, (r.height - pad * 2) / this.h);
+    // Keep the image below the toolbar, so the toolbar does not cover the top of the image.
+    const bar = this.root.querySelector<HTMLElement>('.toolbar');
+    const barBottom = bar && bar.offsetParent !== null ? bar.offsetTop + bar.offsetHeight + 8 : 0;
+    const top = Math.max(pad, barBottom);
+    const bottom = Math.max(pad, this.bottomInset);
+    this.scale = Math.min((r.width - pad * 2) / this.w, (r.height - top - bottom) / this.h);
     this.tx = (r.width - this.w * this.scale) / 2;
-    this.ty = (r.height - this.h * this.scale) / 2;
+    this.ty = top + (r.height - top - bottom - this.h * this.scale) / 2;
     this.fitted = true;
     this.apply();
   }

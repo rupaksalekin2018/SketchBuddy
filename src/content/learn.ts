@@ -121,7 +121,7 @@ export const LESSONS: Lesson[] = [
   <li><b>More values.</b> Add the middle tones and the darkest darks.</li>
   <li><b>Details.</b> Add small details and sharp edges last.</li>
 </ol>
-<p>The <b>Practice</b> tab has a <b>Guided steps</b> list. It shows the correct view for each step.</p>`,
+<p>The <b>Practice</b> tab has a <b>Portrait tutorial</b>. It takes you through 13 steps. Each step sets up the correct view.</p>`,
   },
   {
     id: 'grid',

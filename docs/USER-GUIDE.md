@@ -290,11 +290,20 @@ In the **Values** view, the clicked tone also shows in blue.
 
 ## 8. Practice tab
 
-### Guided steps
+### Portrait tutorial
 
-1. Click **1. Big shapes**. Draw the big shapes.
-2. Click **Next step**. The view changes for the next step.
-3. Do all 5 steps.
+The portrait tutorial takes you from a blank page to a finished portrait in 13 steps. Read the full tutorial in [TUTORIAL-PORTRAIT.md](TUTORIAL-PORTRAIT.md).
+
+1. Click **Start the tutorial**.
+2. Read the goal of the step.
+3. The app sets up the correct view for the step. To do this again, click **Set up this step**.
+4. Do the numbered steps on your paper.
+5. Tick each item in **Check your drawing**.
+6. Click **Next**. Click **Back** to go to the step before.
+
+- The app remembers your step and your ticks. You can stop and continue later.
+- Click **All steps** to see the list of steps. Click a step to go to it.
+- Click **Stop the tutorial** in **All steps** to start again from the beginning.
 
 ### Timer
 

@@ -216,6 +216,16 @@ body {
   min-width: 0;
 }
 
+/* A drag on the image or the controls must not select text. */
+.viewer,
+.toolbar,
+.tabs,
+.segmented,
+.btn,
+.tool {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .viewer {
   position: relative;
   overflow: hidden;
@@ -898,6 +908,78 @@ details.more summary {
   align-items: center;
   gap: 8px;
   font-size: 0.9rem;
+}
+
+/* Portrait tutorial */
+.tutorial-summary {
+  padding-left: 1.2em;
+  margin: 0 0 8px;
+}
+.tutorial-summary li {
+  margin: 4px 0;
+}
+.tutorial-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.tutorial progress {
+  margin: 4px 0 8px;
+  height: 10px;
+}
+.tutorial h4 {
+  margin: 4px 0;
+  font-size: 1.15rem;
+}
+.tutorial h5 {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+.tutorial-goal {
+  margin: 0 0 8px;
+}
+.tutorial .steps {
+  margin: 0;
+}
+.tutorial .steps li {
+  margin: 6px 0;
+}
+.tutorial-checks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tutorial-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+}
+.tutorial-checks input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tutorial-checks label {
+  cursor: pointer;
+}
+.tutorial-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.tutorial-note.mistake {
+  border-left-color: var(--danger);
+}
+.mistakes li {
+  margin: 6px 0;
 }
 
 /* Practice */

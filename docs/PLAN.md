@@ -226,6 +226,10 @@ Each phase ends with a working app that you can use.
 - ☑ Welcome window, settings, install button, update message.
 - ☑ README and guides follow ASD-STE100. A checker tests them.
 
+### Phase 9 — Version 1.2 (done)
+
+- ☑ Portrait tutorial in 13 steps, in the app and as a document.
+
 ### Later (ideas)
 
 - ☐ Faster AI with WebGPU on computers that have it.

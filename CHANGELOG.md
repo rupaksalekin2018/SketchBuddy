@@ -2,6 +2,24 @@
 
 > **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
 
+## 1.2.0 — 1 December 2026
+
+### New
+
+- **Portrait tutorial:** 13 steps from a blank page to a finished portrait. It is in the **Practice** tab.
+- Each tutorial step sets up the app, shows numbered steps, and has a checklist.
+- The app remembers the tutorial step and the ticks.
+- The welcome window and the help window can open the tutorial.
+- New document: [docs/TUTORIAL-PORTRAIT.md](docs/TUTORIAL-PORTRAIT.md), with a screenshot for each step.
+
+### Changed
+
+- The portrait tutorial replaces the 5 guided steps.
+- "Fit to screen" keeps the image below the toolbar.
+- When the crop bar or the measure bar shows, the image fits above it.
+- Outlines are thicker, so they are easier to see on a photo.
+- A drag on the image or the buttons does not select text.
+
 ## 1.1.1 — 1 December 2026
 
 ### New

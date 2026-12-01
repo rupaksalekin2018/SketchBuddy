@@ -196,13 +196,29 @@ step('measure: angle, unit and length');
 
 // 7. Practice
 await page.click('#tab-practice');
-await page.getByRole('button', { name: /1\. Big shapes/ }).click();
+await page.getByRole('button', { name: 'Start the tutorial' }).click();
 await waitIdle();
+check((await page.locator('.tutorial-head').textContent())?.includes('Step 1 of 13'), 'The tutorial did not start at step 1');
+await page.getByRole('button', { name: 'Next', exact: true }).click();
+await waitIdle();
+await page.getByRole('button', { name: 'Next', exact: true }).click();
+await waitIdle();
+check((await page.evaluate(() => document.querySelector('#viewer').dataset.tool)) === 'measure', 'Tutorial step 3 did not turn on Measure');
+await page.locator('.tutorial-checks input').first().check();
+await page.getByRole('button', { name: 'Next', exact: true }).click();
+await waitIdle();
+check((await page.locator('.tutorial h4').textContent()) === 'Block in the silhouette', 'Tutorial step 4 is wrong');
+check(await page.locator('#body-photo .toggle', { hasText: 'Outlines' }).locator('input').isChecked(), 'Tutorial step 4 did not turn on outlines');
+await shot('09a-tutorial');
+await page.getByRole('button', { name: 'Back', exact: true }).click();
+await waitIdle();
+check(await page.locator('.tutorial-checks input').first().isChecked(), 'The tutorial did not keep the tick');
+step('portrait tutorial: steps, set-up and ticks');
 await page.getByRole('button', { name: 'Start', exact: true }).click();
 await page.waitForTimeout(1200);
 check(!!(await page.locator('#timer-chip').textContent()), 'Timer did not start');
 await shot('09-practice');
-step('guided steps and timer');
+step('timer');
 
 // 8. Learn, help and settings
 await page.click('#btn-learn');
