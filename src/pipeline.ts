@@ -6,7 +6,7 @@ import { dogInk, finishInk, inkFromDrawing, sizeScale } from './filters/lines';
 import { mainColors, type Swatch } from './filters/palette';
 import { bandEdges, removeSmallRegions } from './filters/regions';
 import { bandStats, displayValues, histogram, quantize, thresholds } from './filters/quantize';
-import type { Paper, RenderSettings } from './settings';
+import type { OutlineColor, Paper, RenderSettings } from './settings';
 
 export interface ValuesInfo {
   n: number;
@@ -46,7 +46,12 @@ const PAPER: Record<Paper, [number, number, number]> = {
 };
 
 const HIGHLIGHT: [number, number, number] = [47, 129, 247];
-const OUTLINE: [number, number, number] = [229, 72, 77];
+const OUTLINE: Record<OutlineColor, [number, number, number]> = {
+  red: [229, 40, 48],
+  black: [0, 0, 0],
+  white: [255, 255, 255],
+  blue: [30, 110, 255],
+};
 
 /** Simple cache with a size limit. Image steps are slow, so we keep recent results. */
 class Memo {
@@ -175,6 +180,7 @@ export class Pipeline {
           out[j + 3] = 255;
         }
         result.colors = groups.swatches;
+        if (s.outlines) this.drawOutlines(out, groups.map, s.outlineColor);
         return result;
       }
       if (s.color) {
@@ -189,6 +195,8 @@ export class Pipeline {
           out[j + 3] = 255;
         }
       }
+      // Outlines on the real photo: the tone shapes of the Values view.
+      if (s.outlines) this.drawOutlines(out, values.bands, s.outlineColor);
       return result;
     }
 
@@ -215,7 +223,7 @@ export class Pipeline {
         out[j + 2] = bb;
         out[j + 3] = 255;
       }
-      if (s.outlines) this.drawOutlines(out, b);
+      if (s.outlines) this.drawOutlines(out, b, s.outlineColor);
       return result;
     }
 
@@ -253,16 +261,17 @@ export class Pipeline {
     return result;
   }
 
-  private drawOutlines(out: Uint8ClampedArray, bands: Uint8Array): void {
+  private drawOutlines(out: Uint8ClampedArray, bands: Uint8Array, color: OutlineColor): void {
+    const c = OUTLINE[color] ?? OUTLINE.red;
     const { w, h } = this;
     let edges = bandEdges(bands, w, h);
     const r = Math.round(sizeScale(w, h) * 0.8);
     if (r >= 1) edges = maxFilter(edges, w, h, r);
     for (let i = 0, j = 0; i < edges.length; i++, j += 4) {
       if (edges[i] > 0) {
-        out[j] = OUTLINE[0];
-        out[j + 1] = OUTLINE[1];
-        out[j + 2] = OUTLINE[2];
+        out[j] = c[0];
+        out[j + 1] = c[1];
+        out[j + 2] = c[2];
       }
     }
   }

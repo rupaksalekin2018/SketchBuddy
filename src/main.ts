@@ -26,6 +26,7 @@ import {
   MAX_LEVELS,
   MIN_LEVELS,
   type GuideSettings,
+  type OutlineColor,
   type RenderSettings,
   type SketchMode,
   type View,
@@ -627,6 +628,21 @@ const pct = (v: number) => `${v}%`;
 
 // ---------- Photo tab ----------
 
+/** Outline color. There is one control in the Photo tab and one in the Values tab. */
+function outlineColorControl(): Control<OutlineColor> {
+  return segmented<OutlineColor>(
+    'Outline color',
+    [
+      { value: 'red', label: 'Red' },
+      { value: 'blue', label: 'Blue' },
+      { value: 'black', label: 'Black' },
+      { value: 'white', label: 'White' },
+    ],
+    prefs.render.outlineColor,
+    (v) => setRender({ outlineColor: v, outlines: true }),
+  );
+}
+
 const compareSlider = slider({
   label: 'Original on the left',
   min: 0,
@@ -665,6 +681,16 @@ function updateColorGroups(): void {
 
 tabBodies.get('photo')!.append(
   section('Color', null, bind(toggle('Show color', prefs.render.color, (v) => setRender({ color: v }), 'Turn off to see only light and dark (key C).'), () => prefs.render.color)),
+  section(
+    'Outlines on the photo',
+    'Shows the tone shapes on the real photo. Use it before you draw the tones.',
+    bind(toggle('Outlines', prefs.render.outlines, (v) => setRender({ outlines: v }), 'The same switch is in the Values tab (key L).'), () => prefs.render.outlines),
+    bind(
+      slider({ label: 'Number of tones', min: MIN_LEVELS, max: MAX_LEVELS, value: prefs.render.levels, hint: 'More tones give more outlines.', onInput: (v) => setRender({ levels: v, notan: false, outlines: true }) }),
+      () => prefs.render.levels,
+    ),
+    bind(outlineColorControl(), () => prefs.render.outlineColor),
+  ),
   section(
     'Adjust photo',
     'Use these when the photo is too dark, too light or flat. They change every view.',
@@ -829,7 +855,8 @@ tabBodies.get('values')!.append(
       slider({ label: 'Simplify shapes', min: 0, max: 100, value: prefs.render.simplify, format: pct, hint: 'Removes small spots. Gives big, clean shapes.', onInput: (v) => setRender({ simplify: v }) }),
       () => prefs.render.simplify,
     ),
-    bind(toggle('Outlines', prefs.render.outlines, (v) => setRender({ outlines: v }), 'Draws a line around each tone shape (key L).'), () => prefs.render.outlines),
+    bind(toggle('Outlines', prefs.render.outlines, (v) => setRender({ outlines: v }), 'Draws a line around each tone shape (key L). It also works on the photo.'), () => prefs.render.outlines),
+    bind(outlineColorControl(), () => prefs.render.outlineColor),
   ),
   section(
     'Notan',
@@ -1629,7 +1656,8 @@ window.addEventListener('keydown', (e) => {
     f: () => void flip('h'),
     r: () => void rotate(),
     g: () => setGuides({ grid: !prefs.guides.grid }),
-    l: () => setRender({ outlines: !prefs.render.outlines, view: 'values' }),
+    // Outlines work in the Photo and Values views. In the Sketch view, go to the Values view.
+    l: () => setRender({ outlines: !prefs.render.outlines, view: prefs.render.view === 'sketch' ? 'values' : prefs.render.view }),
     n: () => setRender({ notan: !prefs.render.notan, view: 'values', highlight: -1 }),
     i: () => setEyedropper(viewer.tool !== 'eyedropper'),
     k: () => setMeasure(viewer.tool !== 'measure'),
@@ -1666,6 +1694,15 @@ if ('caches' in window) {
 }
 
 window.addEventListener('resize', () => last && updateValueViews());
+// Safety: if the browser scrolls the page (for example to show a focused control), put it back.
+for (const el of [document.documentElement, document.body]) {
+  el.addEventListener('scroll', () => {
+    if (el.scrollTop || el.scrollLeft) el.scrollTo(0, 0);
+  });
+}
+window.addEventListener('scroll', () => {
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+});
 applyLook();
 syncAll();
 selectTab(prefs.tab);

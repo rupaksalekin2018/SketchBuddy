@@ -77,6 +77,7 @@ The Sketch Maker changes a photo into a drawing guide.
 
 | Tool | What it does |
 |---|---|
+| **Outlines on the photo** | Shows the tone shapes as lines on the real photo. |
 | **Adjust photo** | Changes the exposure and the contrast. **Auto levels** fixes dark or flat photos. |
 | **Simple colors** | Shows only 2 to 12 main colors, with the value of each color. |
 | **Show color** | Switches between color and gray. |

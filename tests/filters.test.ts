@@ -197,3 +197,18 @@ describe('simple colors', () => {
     expect(r.colors?.length).toBeGreaterThan(0);
   });
 });
+
+describe('outlines on the photo', () => {
+  it('draws outlines in the photo view when they are on', () => {
+    const p = new Pipeline(testImage(), 64, 48);
+    const off = p.render({ ...DEFAULT_RENDER, view: 'photo', levels: 2, simplify: 0, outlines: false });
+    const on = p.render({ ...DEFAULT_RENDER, view: 'photo', levels: 2, simplify: 0, outlines: true, outlineColor: 'blue' });
+    // The edge between the dark half and the light half is near x = 31.
+    const edge = (20 * 64 + 31) * 4;
+    expect(Array.from(off.rgba.slice(edge, edge + 3))).not.toEqual([30, 110, 255]);
+    expect(Array.from(on.rgba.slice(edge, edge + 3))).toEqual([30, 110, 255]);
+    // Far from the edge, the photo does not change.
+    const flat = (20 * 64 + 5) * 4;
+    expect(on.rgba[flat]).toBe(off.rgba[flat]);
+  });
+});

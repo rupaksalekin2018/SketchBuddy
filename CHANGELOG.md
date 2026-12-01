@@ -2,6 +2,19 @@
 
 > **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
 
+## 1.1.1 — 1 December 2026
+
+### New
+
+- **Outlines on the photo:** The **Outlines** switch also works in the **Photo** view. It shows the tone shapes on the real photo.
+- **Outline color:** Select red, blue, black or white.
+- The **Photo** tab now has an **Outlines** switch and a **Number of tones** slider.
+
+### Fixed
+
+- After a click on a switch low in the panel, the whole page moved up. Then the top bar and the tabs were off the screen. Now the page cannot move.
+- The **L** key does not change the view from **Photo** to **Values** any more.
+
 ## 1.1.0 — 1 December 2026
 
 ### New

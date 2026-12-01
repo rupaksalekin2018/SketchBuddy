@@ -3,6 +3,7 @@ import type { GroupMethod, ToneStyle } from './filters/quantize';
 export type View = 'photo' | 'values' | 'sketch';
 export type SketchMode = 'lines' | 'shading' | 'linesValues' | 'shapes' | 'ai';
 export type Paper = 'white' | 'toned';
+export type OutlineColor = 'red' | 'black' | 'white' | 'blue';
 
 /** Settings that change the picture. The image worker reads these. */
 export interface RenderSettings {
@@ -30,7 +31,9 @@ export interface RenderSettings {
   split: number;
   /** 0–100. Removes small shapes. */
   simplify: number;
+  /** Lines around each tone shape. They show in the Values view and on the photo. */
   outlines: boolean;
+  outlineColor: OutlineColor;
   /** Tone group to highlight. -1 is none. */
   highlight: number;
   dimOthers: boolean;
@@ -58,6 +61,7 @@ export const DEFAULT_RENDER: RenderSettings = {
   split: 50,
   simplify: 30,
   outlines: false,
+  outlineColor: 'red',
   highlight: -1,
   dimOthers: false,
   toneStyle: 'scale',

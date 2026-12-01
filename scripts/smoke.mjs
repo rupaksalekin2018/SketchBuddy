@@ -87,9 +87,14 @@ await waitIdle();
 check((await page.locator('#body-photo .palette .swatch-row').count()) >= 2, 'Simple colors did not show the color list');
 await shot('02b-simple-colors');
 await page.getByRole('switch', { name: 'Simple colors', exact: true }).uncheck({ force: true });
+await page.locator('#body-photo').getByText('Outlines', { exact: true }).click();
+await waitIdle();
+await shot('02c-photo-outlines');
+check((await page.locator('#body-photo').getByRole('switch', { name: 'Outlines' }).isChecked()) === true, 'Outlines on the photo did not turn on');
+await page.locator('#body-photo').getByText('Outlines', { exact: true }).click();
 await page.getByRole('button', { name: 'Reset adjustments' }).click();
 await waitIdle();
-step('photo tab: color, auto levels, simple colors');
+step('photo tab: color, auto levels, simple colors, outlines on the photo');
 
 // 3. Values tab and undo
 await page.click('#tab-values');
@@ -111,12 +116,16 @@ await waitIdle();
 await shot('03-values-highlight');
 step('value selector, highlight, undo and redo');
 
-await page.getByText('Outlines', { exact: true }).click();
+// A click on a switch low in the panel must not move the page.
+await page.locator('#tab-bodies').evaluate((el) => (el.scrollTop = el.scrollHeight));
+await page.locator('#body-values').getByText('Outlines', { exact: true }).click();
 await waitIdle();
+const moved = await page.evaluate(() => document.documentElement.scrollTop + document.body.scrollTop + Math.abs(document.querySelector('.topbar').getBoundingClientRect().top));
+check(moved === 0, `The page moved by ${moved} px after a click on a switch`);
 await page.getByText('Notan (2 tones)').click();
 await waitIdle();
 await shot('04-notan');
-step('outlines and notan');
+step('outlines and notan; the page does not move');
 
 // 4. Sketch tab
 await page.click('#tab-sketch');

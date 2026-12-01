@@ -82,6 +82,18 @@ On a phone, the toolbar shows fewer buttons. The **Photo** tab has the other but
 - Turn off **Show color** to see the image in gray.
 - In gray, you see only the values.
 
+### Outlines on the photo
+
+The outlines show the tone shapes on the real photo. Use them before you draw the tones.
+
+1. Turn on **Outlines**.
+2. Set the **Number of tones**. More tones give more outlines.
+3. Select an **Outline color**. Use a color that you can see clearly on the photo.
+
+**Result:** Lines show around each tone shape. The photo stays in color.
+
+The **Outlines** switch in the **Values** tab is the same switch. If **Simple colors** is on, the lines go around the color shapes.
+
 ### Adjust photo
 
 Use these controls if the photo is too dark, too light, or flat.
@@ -165,7 +177,8 @@ To crop the photo:
 ### Shapes
 
 - **Simplify shapes** removes small spots. You see big, clean shapes.
-- **Outlines** draws a red line around each tone shape.
+- **Outlines** draws a line around each tone shape. Select the color with **Outline color**.
+- The outlines also show in the **Photo** view.
 
 ### Notan
 
@@ -446,6 +459,10 @@ The keys do not work when you type in a text box.
 **I cannot undo a crop.**
 
 - Open the **Photo** tab. Click **Reset photo**.
+
+**The top bar and the tabs went off the screen.**
+
+- Version 1.1.1 fixes this problem. Reload the page to get the new version.
 
 **The app shows an old version.**
 
