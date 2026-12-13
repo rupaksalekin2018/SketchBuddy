@@ -1648,7 +1648,7 @@ function exportFooter(): { text: string; swatches: string[] } | null {
     parts.push(r.sketchMode, `detail ${r.detail}%`, `line weight ${r.weight}%`);
   }
   if (r.squint) parts.push(`squint ${r.squint}%`);
-  parts.push('Sketch Buddy');
+  parts.push('Sketsi-kaveri');
   return { text: parts.join(' · '), swatches };
 }
 const nameInput = h('input', { type: 'text', id: 'study-name', placeholder: 'Study name', maxlength: 80 });
@@ -1701,7 +1701,7 @@ tabBodies.get('save')!.append(
       'Download image',
       () => {
         if (!working) return;
-        const name = `sketch-buddy-${prefs.render.view}${prefs.render.view === 'sketch' ? '-' + prefs.render.sketchMode : ''}.png`;
+        const name = `sketsi-kaveri-${prefs.render.view}${prefs.render.view === 'sketch' ? '-' + prefs.render.sketchMode : ''}.png`;
         void downloadPng(composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null, exportFooter()), name);
       },
       { icon: icons.download },
@@ -1834,7 +1834,7 @@ async function openGallery(): Promise<void> {
 /** The view (tab) that shows the controls for a view. */
 const TAB_OF_VIEW: Record<View, TabId> = { photo: 'photo', values: 'values', color: 'color', sketch: 'sketch' };
 
-/** "Set up Sketch Buddy" for a practice of the 12-month path. */
+/** "Set up Sketsi-kaveri" for a practice of the 12-month path. */
 async function setUpPractice(p: PathPractice): Promise<void> {
   const s = p.setup;
   if (!s) return;
@@ -1854,7 +1854,7 @@ async function setUpPractice(p: PathPractice): Promise<void> {
     selectTab(TAB_OF_VIEW[s.render.view]);
   }
   if (s.mixer) colorUi.openMixing(null, 'mixer');
-  say(`Sketch Buddy is set up for "${p.title}".`);
+  say(`Sketsi-kaveri is set up for "${p.title}".`);
 }
 
 const pathView = createPathView({ prefs, persist, say, setUp: (p) => void setUpPractice(p) });
@@ -1944,7 +1944,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('appinstalled', () => {
   installPrompt = null;
-  say('Sketch Buddy is installed.');
+  say('Sketsi-kaveri is installed.');
 });
 
 function settingsSection(): HTMLElement {
@@ -2035,9 +2035,9 @@ function openWelcome(): void {
   };
   dialogShell(
     dlg,
-    'Welcome to Sketch Buddy',
+    'Welcome to Sketsi-kaveri',
     'dlg-welcome-title',
-    h('p', { class: 'summary' }, h('b', {}, 'Sketch Buddy helps you see light, dark and shapes in any photo. Then you can draw it.')),
+    h('p', { class: 'summary' }, h('b', {}, 'Sketsi-kaveri helps you see light, dark and shapes in any photo. Then you can draw it.')),
     h(
       'ol',
       { class: 'steps big-steps' },
@@ -2251,7 +2251,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => undefined);
     // A new version takes control. Tell the user, but do not reload without asking.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController) toast('A new version of Sketch Buddy is ready.', { label: 'Reload', run: () => location.reload() });
+      if (hadController) toast('A new version of Sketsi-kaveri is ready.', { label: 'Reload', run: () => location.reload() });
     });
   });
 }

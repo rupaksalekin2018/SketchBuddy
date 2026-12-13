@@ -95,7 +95,7 @@ export async function downloadPrintSheet(opts: {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(90);
-  doc.text(`${opts.viewName} · ${new Date().toLocaleDateString()} · Made with Sketch Buddy`, m, m + 10);
+  doc.text(`${opts.viewName} · ${new Date().toLocaleDateString()} · Made with Sketsi-kaveri`, m, m + 10);
   doc.setTextColor(0);
 
   // Main image
@@ -133,5 +133,5 @@ export async function downloadPrintSheet(opts: {
   const oh = opts.original.height * os;
   doc.addImage(jpeg(opts.original), 'JPEG', pw - m - ow, ph - m - oh, ow, oh);
 
-  doc.save(`sketch-buddy-print-sheet.pdf`);
+  doc.save(`sketsi-kaveri-print-sheet.pdf`);
 }

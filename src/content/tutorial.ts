@@ -42,7 +42,7 @@ export const TUTORIAL_SUMMARY = [
   'This tutorial takes you from a blank page to a finished portrait in 13 steps.',
   'You draw shapes and tones, not eyes, noses and mouths.',
   'You work from big shapes to small details.',
-  'Each step has a button that sets up Sketch Buddy for that step.',
+  'Each step has a button that sets up Sketsi-kaveri for that step.',
   'The full portrait takes about 2 hours. You can stop after any step.',
 ];
 

@@ -28,7 +28,7 @@ export function pathMarkdown(): string {
   out.push(`The path has ${PATH.length} stages and ${PATH_TOTAL_PRACTICES} practices.`, '');
   figure('intro');
   out.push('**Contents**', '');
-  out.push('1. [Use the path in Sketch Buddy](#use-the-path-in-sketch-buddy)');
+  out.push('1. [Use the path in Sketsi-kaveri](#use-the-path-in-sketsi-kaveri)');
   PATH.forEach((s, i) => {
     const h = `Stage ${i + 1}: ${s.title}`;
     out.push(`${i + 2}. [${h}](#${anchor(h)})`);
@@ -38,12 +38,12 @@ export function pathMarkdown(): string {
   out.push(`${PATH.length + 4}. [Credit](#credit)`, '');
   out.push('---', '');
 
-  out.push('## Use the path in Sketch Buddy', '');
+  out.push('## Use the path in Sketsi-kaveri', '');
   out.push('1. Click **Learn** at the top of the page.');
   out.push('2. Click **12-month path**.');
   out.push('3. Select a stage in the list.');
   out.push('4. Read the goal, the focus list and the ignore list.');
-  out.push('5. For each practice, click **Set up Sketch Buddy**. The app shows the correct view. The Learn window closes.');
+  out.push('5. For each practice, click **Set up Sketsi-kaveri**. The app shows the correct view. The Learn window closes.');
   out.push('6. Do the practice on paper. Then open the Learn window again and tick **Done**.');
   out.push('7. When you can tick all items under **Ready for the next stage**, go to the next stage.', '');
   out.push('The app remembers your stage and your ticks.', '');
@@ -65,7 +65,7 @@ export function pathMarkdown(): string {
       out.push(`#### ${i + 1}.${k + 1} ${p.title}`, '');
       out.push(`⏱ ${p.minutes} minutes`, '');
       figure(`${s.id}/${p.id}`);
-      if (p.app) out.push(`**Sketch Buddy:** ${p.app}`, '');
+      if (p.app) out.push(`**Sketsi-kaveri:** ${p.app}`, '');
       p.steps.forEach((t, n) => out.push(`${n + 1}. ${t}`));
       out.push('');
     });
@@ -77,7 +77,7 @@ export function pathMarkdown(): string {
   });
 
   out.push('## Master study worksheet', '');
-  out.push('Use this worksheet for each master study. In Sketch Buddy, open it in the Learn window under **12-month path**.', '');
+  out.push('Use this worksheet for each master study. In Sketsi-kaveri, open it in the Learn window under **12-month path**.', '');
   out.push(`**My focus** (choose 1): ${WORKSHEET_FOCUS.join(', ')}.`, '');
   out.push('### Before you paint', '');
   WORKSHEET_BEFORE.forEach((q, n) => out.push(`${n + 1}. ${q}`));

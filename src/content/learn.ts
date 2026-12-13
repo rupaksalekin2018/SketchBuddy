@@ -38,7 +38,7 @@ export const LESSONS: Lesson[] = [
     body: `
 <p>Every color has a value. Yellow is usually light. Dark blue is usually dark.</p>
 <p>Value is more important than color. If the values are correct, the drawing looks real.</p>
-<p>In Sketch Buddy, values are percents:</p>
+<p>In Sketsi-kaveri, values are percents:</p>
 <ul>
   <li><b>0%</b> is black.</li>
   <li><b>50%</b> is middle gray.</li>
@@ -71,7 +71,7 @@ export const LESSONS: Lesson[] = [
   <li>Fill the left box as dark as you can.</li>
   <li>Fill the middle box with middle gray.</li>
   <li>Fill the other 2 boxes with the tones between.</li>
-  <li>Take a photo of your scale. Open it in Sketch Buddy. Check the values with the eyedropper.</li>
+  <li>Take a photo of your scale. Open it in Sketsi-kaveri. Check the values with the eyedropper.</li>
 </ol>`,
   },
   {
@@ -208,7 +208,7 @@ export const LESSONS: Lesson[] = [
   {
     id: 'mixing',
     title: 'Mix paint colors',
-    summary: 'Sketch Buddy tells you which of your paints to mix for a color, and how much of each paint.',
+    summary: 'Sketsi-kaveri tells you which of your paints to mix for a color, and how much of each paint.',
     minutes: 5,
     body: `
 <ol class="steps">
