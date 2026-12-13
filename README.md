@@ -87,7 +87,9 @@ The path is a plan for 1 year of drawing and watercolor practice. Each stage tel
 2. Click **12-month path**.
 3. Click **Start stage 1**.
 
-Each practice has a **Set up Sketch Buddy** button and a **Done** box. The path also has a master study worksheet.
+Each practice has a picture, a **Set up Sketch Buddy** button and a **Done** box. The path also has a master study worksheet.
+
+![The 6 stages of the 12-month path](docs/images/path/intro.svg)
 
 Read the full path: [docs/LEARNING-PATH.md](docs/LEARNING-PATH.md).
 

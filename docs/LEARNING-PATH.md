@@ -12,6 +12,10 @@
 
 The path has 6 stages and 20 practices.
 
+![A timeline of 6 stages over 12 months. An arrow goes from the last stage back to the first stage.](images/path/intro.svg)
+
+*The path has 6 stages. After the last stage, you start again with more skill.*
+
 **Contents**
 
 1. [Use the path in Sketch Buddy](#use-the-path-in-sketch-buddy)
@@ -49,6 +53,10 @@ Your first drawings will look strange. This is normal.
 
 Your eyes learn faster than your hands. Practice closes the gap between them.
 
+![A plate drawn as a circle, marked wrong, and a plate drawn as an ellipse, marked correct.](images/path/see.svg)
+
+*Draw what you see, not what you know. A plate seen from the side is an ellipse with round ends.*
+
 ### Focus on
 
 - Look closely at real objects.
@@ -68,6 +76,10 @@ Your eyes learn faster than your hands. Practice closes the gap between them.
 
 ⏱ 30 minutes
 
+![A sphere, a cube, a cylinder, a cone and a pyramid, each drawn from 2 angles. Hidden lines are dashed.](images/path/see-forms.svg)
+
+*The 5 basic forms from 2 angles. Draw the hidden lines lightly. They help you see the form.*
+
 **Sketch Buddy:** The sample image (a ball and a box) shows in 3 tones with outlines.
 
 1. Draw a sphere, a cube, a cylinder, a cone and a pyramid.
@@ -79,6 +91,10 @@ Your eyes learn faster than your hands. Practice closes the gap between them.
 #### 1.2 Measure proportions
 
 ⏱ 20 minutes
+
+![A mug. The width is 1 unit. The height is 1 and a half units. A pencil held at arm length measures it.](images/path/see-proportion.svg)
+
+*Use the width as 1 unit. Then count how many units tall the object is. Your drawing must have the same numbers.*
 
 **Sketch Buddy:** The photo shows with a 3 × 3 grid. The Measure tool is on.
 
@@ -92,6 +108,10 @@ Your eyes learn faster than your hands. Practice closes the gap between them.
 #### 1.3 Short daily practice
 
 ⏱ 10 minutes
+
+![A timer set to 2 minutes, then 5 basic forms in a row, numbered 1 to 5.](images/path/see-daily-forms.svg)
+
+*Draw 1 form in 2 minutes. Do 5 forms each day.*
 
 **Sketch Buddy:** The timer in the Practice tab is set to 2 minutes.
 
@@ -137,6 +157,10 @@ Many people feel stuck here, because value is hard. Keep going. It takes time.
 
 ⏱ 30 minutes
 
+![A shaded ball with 5 labels: highlight, middle tone, core shadow, reflected light and cast shadow.](images/path/value-light-on-form.svg)
+
+*The 5 parts of light on a form. The core shadow is darker than the reflected light next to it.*
+
 **Sketch Buddy:** The sample image shows in 5 tones.
 
 1. Click **Set up Sketch Buddy**. The sample ball shows in 5 tones.
@@ -148,6 +172,10 @@ Many people feel stuck here, because value is hard. Keep going. It takes time.
 #### 2.2 Value scales
 
 ⏱ 30 minutes
+
+![A 5-step gray scale, a 9-step gray scale, and a 5-step blue watercolor scale from white paper to pure paint.](images/path/value-value-scales.svg)
+
+*Each step must be the same change from the step before it. In watercolor, the white paper is the lightest value.*
 
 **Sketch Buddy:** The image shows in 9 tones with false colors, so close tones are easy to tell apart.
 
@@ -161,6 +189,10 @@ Many people feel stuck here, because value is hard. Keep going. It takes time.
 
 ⏱ 20 minutes
 
+![A row of 8 blue squares. They go from very light (more water) to very dark (more paint).](images/path/value-water-control.svg)
+
+*The ratio of water to paint controls the value. Change only 1 thing in each square.*
+
 1. Paint a row of 8 small squares with 1 color.
 2. Start with a lot of water and a little paint.
 3. In each square, use less water and more paint.
@@ -170,6 +202,10 @@ Many people feel stuck here, because value is hard. Keep going. It takes time.
 #### 2.4 Simple washes
 
 ⏱ 20 minutes
+
+![A flat blue wash, a graded wash from dark to light, and a wet wash next to the same wash when it is dry.](images/path/value-washes.svg)
+
+*A flat wash and a graded wash. Look at each wash again when it is dry.*
 
 1. Paint a flat wash: 1 even color over a full rectangle.
 2. Paint a graded wash: from dark at the top to light at the bottom.
@@ -210,6 +246,10 @@ Color becomes enjoyable now, because your value practice supports it.
 
 ⏱ 30 minutes
 
+![Three painted strips: orange to blue, red to green, and yellow to purple. Each strip is a neutral in the middle.](images/path/color-complement-strips.svg)
+
+*Two complements make a neutral in the middle. Some neutrals are warm, some are cool and some are almost gray.*
+
 **Sketch Buddy:** The Paint mixing window opens on the Mixer tab.
 
 1. Paint 3 strips: orange to blue, red to green, and yellow to purple.
@@ -222,6 +262,10 @@ Color becomes enjoyable now, because your value practice supports it.
 
 ⏱ 40 minutes
 
+![Two color wheels. The first shows 3 neighbor colors and a fruit painted with them. The second shows orange and blue.](images/path/color-analogous-complementary.svg)
+
+*Analogous colors are neighbors on the color wheel. Complementary colors are opposites.*
+
 1. Choose 1 simple object, for example a fruit.
 2. Paint it with analogous colors, for example red, red-orange and orange.
 3. Paint it again with complementary colors, for example orange and blue.
@@ -230,6 +274,10 @@ Color becomes enjoyable now, because your value practice supports it.
 #### 3.3 Find a limited palette
 
 ⏱ 20 minutes
+
+![A landscape photo, its 5 simple colors with value bars and areas, and the 3 paints that mix them.](images/path/color-limited-palette.svg)
+
+*Find the few colors that the picture needs. Then choose 3 or 4 paints that can mix them.*
 
 **Sketch Buddy:** The Color view shows the photo with 5 simple colors.
 
@@ -243,6 +291,10 @@ Color becomes enjoyable now, because your value practice supports it.
 
 ⏱ 15 minutes
 
+![A ball in sunlight. The side in the light is warm orange. The shadows are cool blue.](images/path/color-warm-cool.svg)
+
+*In sunlight, the lights are warm and the shadows are cool.*
+
 **Sketch Buddy:** The Color view shows the warm and cool map.
 
 1. Open a photo with sun and shadow.
@@ -253,6 +305,10 @@ Color becomes enjoyable now, because your value practice supports it.
 #### 3.5 Glazing and underpainting
 
 ⏱ 30 minutes
+
+![Three steps of glazing: a yellow wash, then a blue layer over part of it, then a red layer. The overlaps make new colors.](images/path/color-glazing.svg)
+
+*Glazing: thin layers on dry paint. Where the layers cross, the colors mix.*
 
 1. Paint a light wash. Let it dry fully.
 2. Paint a second thin layer over part of it. Let it dry.
@@ -276,6 +332,10 @@ Color becomes enjoyable now, because your value practice supports it.
 
 Composition makes your work look confident. It is not about filling the page. It is about choices.
 
+![Two crops of a landscape with thirds lines. In the second crop, the house is on a point where 2 thirds lines cross.](images/path/composition.svg)
+
+*The rule of thirds. Put the subject near a point where 2 thirds lines cross, not in the center.*
+
 ### Focus on
 
 - Simplify the scene.
@@ -296,6 +356,10 @@ Composition makes your work look confident. It is not about filling the page. It
 
 ⏱ 40 minutes
 
+![Three small black and white thumbnails of the same landscape, each with a different value pattern or crop.](images/path/composition-thumbnails.svg)
+
+*Three thumbnails of 1 scene. Each one tries a different crop or a different value pattern.*
+
 **Sketch Buddy:** The image shows in 2 tones (Notan) with thirds lines. The timer is set to 6 minutes.
 
 1. Choose 2 different scenes or photos.
@@ -309,6 +373,10 @@ Composition makes your work look confident. It is not about filling the page. It
 
 ⏱ 15 minutes
 
+![A landscape with 3 crop frames. Crop 3 is marked in red and shows clear big shapes in 2 tones.](images/path/composition-crop.svg)
+
+*Try 3 crops. Keep the crop with the clearest big shapes in the Notan.*
+
 **Sketch Buddy:** The image shows in 2 tones with thirds lines.
 
 1. Open a busy photo.
@@ -320,6 +388,10 @@ Composition makes your work look confident. It is not about filling the page. It
 #### 4.3 Check your thumbnails
 
 ⏱ 10 minutes
+
+![A 3-tone thumbnail with numbered points. The eye goes first to the light house, then to the tree, then to the sky.](images/path/composition-check-thumbnails.svg)
+
+*The eye goes first to the strongest contrast. Then it follows the shapes.*
 
 1. Hold your thumbnails at arm length.
 2. Ask: Which one is easy to read? Where does my eye go first?
@@ -359,6 +431,10 @@ You do not only practice now. You study.
 
 ⏱ 45 minutes
 
+![One landscape painted in a high key, a middle key and a low key, each with a histogram of its values.](images/path/study-value-keys.svg)
+
+*One subject in 3 value keys. The histogram shows where most of the values are.*
+
 **Sketch Buddy:** The image shows in 5 tones. The note under the histogram shows the value key.
 
 1. Choose 1 simple subject.
@@ -370,6 +446,10 @@ You do not only practice now. You study.
 #### 5.2 Master study
 
 ⏱ 90 minutes
+
+![Five steps in a row: a painting, the before questions, a 3-tone thumbnail, the painted study and the after questions.](images/path/study-master-study.svg)
+
+*A master study has 5 steps. The questions before and after are where you learn the most.*
 
 **Sketch Buddy:** The image shows in 3 tones, for the value thumbnail.
 
@@ -396,6 +476,10 @@ You do not only practice now. You study.
 
 The basics are not behind you. You come back to them, and each time you see more.
 
+![A spiral that gets wider. On each turn, it passes sketching, value and composition again. The dots get bigger.](images/path/return.svg)
+
+*You come back to the same 3 skills. Each time, you see them more clearly.*
+
 ### Focus on
 
 - Sketch often to make your ideas clear.
@@ -414,6 +498,10 @@ The basics are not behind you. You come back to them, and each time you see more
 
 ⏱ 15 minutes
 
+![A week of 7 days. Each day from Monday to Saturday has a small sketch and a tick. Sunday says today.](images/path/return-daily-sketch.svg)
+
+*A small sketch each day adds up. Use a photo set and the 2-minute timer.*
+
 **Sketch Buddy:** The timer in the Practice tab is set to 2 minutes.
 
 1. Sketch for 10 to 15 minutes each day.
@@ -424,6 +512,10 @@ The basics are not behind you. You come back to them, and each time you see more
 #### 6.2 Plan each painting
 
 ⏱ 30 minutes
+
+![Five steps: a photo, the same scene in 2 tones, 2 thumbnails, the scene in 3 tones and the finished painting.](images/path/return-plan-painting.svg)
+
+*Plan each painting in 5 steps: photo, Notan, thumbnails, 3 tones, then paint.*
 
 **Sketch Buddy:** The image shows in 2 tones (Notan) with thirds lines.
 
@@ -436,6 +528,10 @@ The basics are not behind you. You come back to them, and each time you see more
 #### 6.3 Review your year
 
 ⏱ 30 minutes
+
+![A first drawing of a box with wrong angles, an arrow labeled 1 year, and a newer, shaded box with correct angles.](images/path/return-review.svg)
+
+*Put your first drawing next to your newest drawing. See how much changed.*
 
 1. Put your first drawing next to your newest drawing.
 2. Write down 3 things that are better now.
@@ -477,6 +573,10 @@ Use this worksheet for each master study. In Sketch Buddy, open it in the Learn 
 ## How you improve
 
 **Practice with a purpose × Practice often × Time = Real progress**
+
+![Practice with a purpose, times practice often, times time, equals real progress. Bars grow faster each month.](images/path/closing.svg)
+
+*Practice that adds up grows faster over time.*
 
 This path is not about finished pictures. It teaches you to practice in a way that adds up.
 

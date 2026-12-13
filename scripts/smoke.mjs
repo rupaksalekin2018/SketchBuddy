@@ -293,6 +293,8 @@ await page.click('#btn-learn');
 await page.locator('#dlg-learn .seg', { hasText: '12-month path' }).click();
 await page.getByRole('button', { name: 'Start stage 1' }).click();
 check((await page.locator('#dlg-learn article h3').textContent()) === 'Learn to see and draw basic forms', 'Stage 1 did not open');
+check((await page.locator('#dlg-learn article .path-fig svg').count()) === 4, 'Stage 1 must show 4 pictures');
+check((await page.locator('#dlg-learn article .path-practice .path-fig figcaption').first().textContent())?.includes('5 basic forms'), 'The picture caption is missing');
 await shot('10c-path-stage');
 await page.getByRole('button', { name: 'Set up Sketch Buddy' }).first().click();
 await page.waitForFunction(() => !document.querySelector('#dlg-learn')?.hasAttribute('open'));
@@ -313,7 +315,7 @@ await page.getByRole('button', { name: 'Download (text file)' }).click();
 check((await ws).suggestedFilename().endsWith('.md'), 'The worksheet download failed');
 await shot('10d-worksheet');
 await page.keyboard.press('Escape');
-step('12-month path: stage, set-up, value key, done tick, worksheet');
+step('12-month path: stage, pictures, set-up, value key, done tick, worksheet');
 
 await page.click('#btn-help');
 await page.locator('#dlg-help .seg', { hasText: 'Dark' }).click();
