@@ -3,6 +3,7 @@
  * The app and the document use the same text. A unit test checks that the file is up to date.
  * To update the file, run: UPDATE_DOCS=1 npx vitest run tests/path.test.ts
  */
+import { figureFile, pathFigure } from './path-art';
 import { PATH, PATH_CLOSING, PATH_CREDIT, PATH_SUMMARY, PATH_TOTAL_PRACTICES, WORKSHEET_AFTER, WORKSHEET_BEFORE, WORKSHEET_FOCUS } from './path';
 
 const anchor = (t: string) =>
@@ -14,12 +15,18 @@ const anchor = (t: string) =>
 
 export function pathMarkdown(): string {
   const out: string[] = [];
+  /** Adds the picture for a key, with its caption, if the key has a picture. */
+  const figure = (key: string) => {
+    const f = pathFigure(key);
+    if (f) out.push(`![${f.alt}](images/path/${figureFile(key)})`, '', `*${f.caption}*`, '');
+  };
   out.push('# 12-Month Learning Path', '');
   out.push('<!-- This file is made from src/content/path.ts. Change that file, then run: UPDATE_DOCS=1 npx vitest run tests/path.test.ts -->', '');
   out.push('> **Summary**', '>');
   for (const s of PATH_SUMMARY) out.push(`> - ${s}`);
   out.push('');
   out.push(`The path has ${PATH.length} stages and ${PATH_TOTAL_PRACTICES} practices.`, '');
+  figure('intro');
   out.push('**Contents**', '');
   out.push('1. [Use the path in Sketch Buddy](#use-the-path-in-sketch-buddy)');
   PATH.forEach((s, i) => {
@@ -46,6 +53,7 @@ export function pathMarkdown(): string {
     out.push(`## Stage ${i + 1}: ${s.title}`, '');
     out.push(`**${s.months}.** ${s.goal}`, '');
     for (const p of s.why) out.push(p, '');
+    figure(s.id);
     out.push('### Focus on', '');
     for (const f of s.focus) out.push(`- ${f}`);
     out.push('');
@@ -56,6 +64,7 @@ export function pathMarkdown(): string {
     s.practices.forEach((p, k) => {
       out.push(`#### ${i + 1}.${k + 1} ${p.title}`, '');
       out.push(`⏱ ${p.minutes} minutes`, '');
+      figure(`${s.id}/${p.id}`);
       if (p.app) out.push(`**Sketch Buddy:** ${p.app}`, '');
       p.steps.forEach((t, n) => out.push(`${n + 1}. ${t}`));
       out.push('');
@@ -79,6 +88,7 @@ export function pathMarkdown(): string {
 
   out.push(`## ${PATH_CLOSING.title}`, '');
   out.push(`**${PATH_CLOSING.formula}**`, '');
+  figure('closing');
   for (const t of PATH_CLOSING.text) out.push(t, '');
   out.push('---', '');
   out.push('## Credit', '');

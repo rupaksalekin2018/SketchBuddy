@@ -41,4 +41,4 @@ SOFTWARE.
 
 | Part | Credit |
 |---|---|
-| Order of the stages of the 12-month learning path | "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane (malleryjane.com). The text in Sketch Buddy is new, simplified text. No text or images are copied. |
+| Order of the stages of the 12-month learning path | "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane (malleryjane.com). The text in Sketch Buddy is new, simplified text. The pictures are new drawings, made in code for Sketch Buddy. No text or images are copied. |

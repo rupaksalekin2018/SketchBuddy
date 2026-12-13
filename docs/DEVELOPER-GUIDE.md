@@ -106,6 +106,7 @@ src/content/tutorial-md.ts     Makes docs/TUTORIAL-PORTRAIT.md from the tutorial
 src/color-ui.ts                The Color tab and the Paint mixing window
 src/content/path.ts            The 12-month learning path (text, set-up and worksheet)
 src/content/path-md.ts         Makes docs/LEARNING-PATH.md from the path
+src/content/path-art.ts        The pictures of the path (SVG, made in code)
 src/path-ui.ts                 The 12-month path in the Learn window
 src/storage.ts                 Gallery (IndexedDB) and settings (localStorage)
 src/export.ts                  PNG and PDF export
@@ -301,7 +302,8 @@ The workflow runs `npm test` before the build. If a test fails, GitHub does not 
 ### Change the 12-month learning path
 
 1. Change the text or the set-up in `src/content/path.ts`.
-2. Make the document again:
+   To change a picture, change `src/content/path-art.ts`. The key of a picture is a stage id or "stage id/practice id".
+2. Make the document and the pictures in `docs/images/path` again:
 
    ```bash
    UPDATE_DOCS=1 npx vitest run tests/path.test.ts

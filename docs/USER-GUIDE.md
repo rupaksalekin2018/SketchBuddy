@@ -521,6 +521,8 @@ The 12-month path is in the **Learn** window. It is a plan for 1 year of drawing
 
 - The list shows how many practices are done in each stage. "You are here" marks your stage.
 - Click **This is my stage now** to change your stage.
+- Each stage and each practice has a picture. The picture shows what to draw or paint.
+- On a phone, swipe a picture to the side to see all of it.
 
 ### Master study worksheet
 

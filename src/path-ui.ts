@@ -18,6 +18,7 @@ import {
   type PathStage,
   type Worksheet,
 } from './content/path';
+import { pathFigure } from './content/path-art';
 import { downloadBlob } from './export';
 import { button, h } from './ui/dom';
 import { icons } from './ui/icons';
@@ -36,6 +37,13 @@ export interface PathContext {
   say(message: string): void;
   /** Applies the set-up of a practice. The Learn window closes first. */
   setUp(practice: PathPractice): void;
+}
+
+/** A picture with a caption, or null when the key has no picture. */
+function figure(key: string): HTMLElement | null {
+  const f = pathFigure(key);
+  if (!f) return null;
+  return h('figure', { class: 'path-fig' }, h('div', { class: 'path-fig-art', html: f.svg }), h('figcaption', {}, f.caption));
 }
 
 type Page = { kind: 'intro' } | { kind: 'stage'; index: number } | { kind: 'worksheet'; id: number | null } | { kind: 'closing' };
@@ -82,11 +90,12 @@ export function createPathView(ctx: PathContext) {
     );
   }
 
-  function introPage(): HTMLElement[] {
+  function introPage(): (HTMLElement | null)[] {
     return [
       h('h3', {}, '12-month learning path'),
       h('p', { class: 'summary' }, h('b', {}, 'A plan for 1 year of drawing and watercolor practice.'), h('span', { class: 'minutes' }, ' ⏱ 6 stages × 2 months')),
       h('ul', {}, ...PATH_SUMMARY.map((t) => h('li', {}, t))),
+      figure('intro'),
       h('h4', {}, 'How to use the path'),
       h(
         'ol',
@@ -114,6 +123,7 @@ export function createPathView(ctx: PathContext) {
         'section',
         { class: 'path-practice' },
         h('h5', {}, `${i + 1}.${k + 1} ${p.title}`, h('span', { class: 'minutes' }, ` ⏱ ${p.minutes} min`)),
+        figure(`${s.id}/${p.id}`),
         p.app ? h('p', { class: 'hint' }, h('b', {}, 'Sketch Buddy: '), p.app) : null,
         h('ol', { class: 'steps' }, ...p.steps.map((t) => h('li', { html: boldHtml(t) }))),
         h(
@@ -131,6 +141,7 @@ export function createPathView(ctx: PathContext) {
       h('h3', {}, s.title),
       h('p', { class: 'summary' }, h('b', {}, 'Goal: '), s.goal),
       ...s.why.map((t) => h('p', {}, t)),
+      figure(s.id),
       h(
         'div',
         { class: 'path-columns' },
@@ -250,10 +261,11 @@ export function createPathView(ctx: PathContext) {
     ];
   }
 
-  function closingPage(): HTMLElement[] {
+  function closingPage(): (HTMLElement | null)[] {
     return [
       h('h3', {}, PATH_CLOSING.title),
       h('p', { class: 'path-formula' }, PATH_CLOSING.formula),
+      figure('closing'),
       ...PATH_CLOSING.text.map((t) => h('p', {}, t)),
       h('p', { class: 'hint small' }, PATH_CREDIT),
     ];
@@ -262,7 +274,7 @@ export function createPathView(ctx: PathContext) {
   function show(p: Page): void {
     page = p;
     const parts = p.kind === 'intro' ? introPage() : p.kind === 'stage' ? stagePage(p.index) : p.kind === 'worksheet' ? worksheetPage(p.id) : closingPage();
-    article.replaceChildren(...parts);
+    article.replaceChildren(...parts.filter((x): x is HTMLElement => x !== null));
     article.scrollTop = 0;
     renderList();
   }

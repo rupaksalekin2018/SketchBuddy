@@ -2,6 +2,17 @@
 
 > **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
 
+## 1.5.0 — 13 December 2026
+
+### New
+
+- **Pictures in the 12-month path.** Each practice has a picture. Some stages, the first page and the last page have a picture too.
+- Pictures for drawing: the 5 basic forms, measuring, the 5 parts of light and value scales.
+- Pictures for watercolor: water control, washes, complementary strips, the color wheel, a limited palette, warm and cool light, and glazing.
+- Pictures for planning: the rule of thirds, thumbnails, crops, the eye path, value keys and a painting plan.
+- The same pictures are in [docs/LEARNING-PATH.md](docs/LEARNING-PATH.md). They are in `docs/images/path`.
+- All pictures are new drawings, made in code. A test keeps the picture files up to date.
+
 ## 1.4.0 — 13 December 2026
 
 ### New

@@ -1738,3 +1738,39 @@ label.inline {
 .field:has(.learn-switch) > .field-label {
   display: none;
 }
+
+/* Pictures in the 12-month path. They look like a sheet of paper in both themes. */
+.path-fig {
+  margin: 12px 0;
+}
+.path-fig-art svg {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.path-fig figcaption {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.path-practice .path-fig {
+  margin: 8px 0;
+}
+@media (max-width: 760px) {
+  /* Keep the labels readable on a phone. Scroll the picture to the side. */
+  .learn > .lesson.path,
+  .path-practice,
+  .path-fig {
+    min-width: 0;
+  }
+  .path-fig-art {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .path-fig-art svg {
+    min-width: 500px;
+  }
+}
