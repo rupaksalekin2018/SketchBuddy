@@ -39,6 +39,11 @@ export class Engine {
     this.hasImage = true;
   }
 
+  /** True when a newer render request waits. */
+  get hasQueued(): boolean {
+    return this.queued !== null;
+  }
+
   render(settings: RenderSettings): void {
     this.queued = settings;
     if (!this.busy) void this.drain();
