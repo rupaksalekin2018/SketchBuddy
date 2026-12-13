@@ -7,7 +7,7 @@
 > - This tutorial takes you from a blank page to a finished portrait in 13 steps.
 > - You draw shapes and tones, not eyes, noses and mouths.
 > - You work from big shapes to small details.
-> - Each step has a button that sets up Sketch Buddy for that step.
+> - Each step has a button that sets up Sketsi-kaveri for that step.
 > - The full portrait takes about 2 hours. You can stop after any step.
 
 ⏱ About 2 hours (118 minutes) in total. Level: beginner.
@@ -39,7 +39,7 @@
 - Draw **shapes and tones**. Do not draw "an eye" or "a nose".
 - Work from **big to small**: silhouette, big dark shapes, middle tones, small shapes, details.
 - **Check and correct** at each step. Erase and redraw when a shape is wrong.
-- Sketch Buddy shows the correct view for each step. You see only what you need now.
+- Sketsi-kaveri shows the correct view for each step. You see only what you need now.
 
 ### Materials
 
@@ -82,7 +82,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The app shows the photo in color.
 
-![Step 1 in Sketch Buddy. The app shows the photo in color.](images/tutorial/step-01.jpg)
+![Step 1 in Sketsi-kaveri. The app shows the photo in color.](images/tutorial/step-01.jpg)
 
 **Do this**
 
@@ -109,7 +109,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The app shows the photo in 2 tones (Notan): black and white.
 
-![Step 2 in Sketch Buddy. The app shows the photo in 2 tones (Notan): black and white.](images/tutorial/step-02.jpg)
+![Step 2 in Sketsi-kaveri. The app shows the photo in 2 tones (Notan): black and white.](images/tutorial/step-02.jpg)
 
 **Do this**
 
@@ -137,7 +137,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The Measure tool is on. The image shows in color.
 
-![Step 3 in Sketch Buddy. The Measure tool is on. The image shows in color.](images/tutorial/step-03.jpg)
+![Step 3 in Sketsi-kaveri. The Measure tool is on. The image shows in color.](images/tutorial/step-03.jpg)
 
 **Do this**
 
@@ -166,7 +166,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** Blue outlines show the big shapes on the real photo. A 3 × 3 grid shows on the image.
 
-![Step 4 in Sketch Buddy. Blue outlines show the big shapes on the real photo. A 3 × 3 grid shows on the image.](images/tutorial/step-04.jpg)
+![Step 4 in Sketsi-kaveri. Blue outlines show the big shapes on the real photo. A 3 × 3 grid shows on the image.](images/tutorial/step-04.jpg)
 
 **Do this**
 
@@ -199,7 +199,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows 2 tones with red outlines around each shape.
 
-![Step 5 in Sketch Buddy. The image shows 2 tones with red outlines around each shape.](images/tutorial/step-05.jpg)
+![Step 5 in Sketsi-kaveri. The image shows 2 tones with red outlines around each shape.](images/tutorial/step-05.jpg)
 
 **Do this**
 
@@ -230,7 +230,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows 2 tones, without outlines.
 
-![Step 6 in Sketch Buddy. The image shows 2 tones, without outlines.](images/tutorial/step-06.jpg)
+![Step 6 in Sketsi-kaveri. The image shows 2 tones, without outlines.](images/tutorial/step-06.jpg)
 
 **Do this**
 
@@ -258,7 +258,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows 2 tones, without outlines.
 
-![Step 7 in Sketch Buddy. The image shows 2 tones, without outlines.](images/tutorial/step-07.jpg)
+![Step 7 in Sketsi-kaveri. The image shows 2 tones, without outlines.](images/tutorial/step-07.jpg)
 
 **Do this**
 
@@ -287,7 +287,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows 3 tones. The middle tone shows in blue.
 
-![Step 8 in Sketch Buddy. The image shows 3 tones. The middle tone shows in blue.](images/tutorial/step-08.jpg)
+![Step 8 in Sketsi-kaveri. The image shows 3 tones. The middle tone shows in blue.](images/tutorial/step-08.jpg)
 
 **Do this**
 
@@ -315,7 +315,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows 5 tones with smaller shapes.
 
-![Step 9 in Sketch Buddy. The image shows 5 tones with smaller shapes.](images/tutorial/step-09.jpg)
+![Step 9 in Sketsi-kaveri. The image shows 5 tones with smaller shapes.](images/tutorial/step-09.jpg)
 
 **Do this**
 
@@ -343,7 +343,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows the photo in gray, with a blur like squinting.
 
-![Step 10 in Sketch Buddy. The image shows the photo in gray, with a blur like squinting.](images/tutorial/step-10.jpg)
+![Step 10 in Sketsi-kaveri. The image shows the photo in gray, with a blur like squinting.](images/tutorial/step-10.jpg)
 
 **Do this**
 
@@ -370,7 +370,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows the original photo in gray, without blur.
 
-![Step 11 in Sketch Buddy. The image shows the original photo in gray, without blur.](images/tutorial/step-11.jpg)
+![Step 11 in Sketsi-kaveri. The image shows the original photo in gray, without blur.](images/tutorial/step-11.jpg)
 
 **Do this**
 
@@ -400,7 +400,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows 5 tones. The lightest tone shows in blue.
 
-![Step 12 in Sketch Buddy. The image shows 5 tones. The lightest tone shows in blue.](images/tutorial/step-12.jpg)
+![Step 12 in Sketsi-kaveri. The image shows 5 tones. The lightest tone shows in blue.](images/tutorial/step-12.jpg)
 
 **Do this**
 
@@ -427,7 +427,7 @@ The app remembers your step and your ticks. You can stop and continue later.
 
 **On the screen:** The image shows the photo in color.
 
-![Step 13 in Sketch Buddy. The image shows the photo in color.](images/tutorial/step-13.jpg)
+![Step 13 in Sketsi-kaveri. The image shows the photo in color.](images/tutorial/step-13.jpg)
 
 **Do this**
 

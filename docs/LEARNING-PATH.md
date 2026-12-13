@@ -7,7 +7,7 @@
 > - This path is a plan for 1 year of drawing and watercolor practice.
 > - It has 6 stages. Each stage takes about 2 months.
 > - Each stage tells you what to practice, and what to ignore for now.
-> - Sketch Buddy sets up the correct view for each practice.
+> - Sketsi-kaveri sets up the correct view for each practice.
 > - Go at your own speed. It is fine if a stage takes longer.
 
 The path has 6 stages and 20 practices.
@@ -18,7 +18,7 @@ The path has 6 stages and 20 practices.
 
 **Contents**
 
-1. [Use the path in Sketch Buddy](#use-the-path-in-sketch-buddy)
+1. [Use the path in Sketsi-kaveri](#use-the-path-in-sketsi-kaveri)
 2. [Stage 1: Learn to see and draw basic forms](#stage-1-learn-to-see-and-draw-basic-forms)
 3. [Stage 2: Value and first watercolor](#stage-2-value-and-first-watercolor)
 4. [Stage 3: Color and more watercolor](#stage-3-color-and-more-watercolor)
@@ -31,13 +31,13 @@ The path has 6 stages and 20 practices.
 
 ---
 
-## Use the path in Sketch Buddy
+## Use the path in Sketsi-kaveri
 
 1. Click **Learn** at the top of the page.
 2. Click **12-month path**.
 3. Select a stage in the list.
 4. Read the goal, the focus list and the ignore list.
-5. For each practice, click **Set up Sketch Buddy**. The app shows the correct view. The Learn window closes.
+5. For each practice, click **Set up Sketsi-kaveri**. The app shows the correct view. The Learn window closes.
 6. Do the practice on paper. Then open the Learn window again and tick **Done**.
 7. When you can tick all items under **Ready for the next stage**, go to the next stage.
 
@@ -80,7 +80,7 @@ Your eyes learn faster than your hands. Practice closes the gap between them.
 
 *The 5 basic forms from 2 angles. Draw the hidden lines lightly. They help you see the form.*
 
-**Sketch Buddy:** The sample image (a ball and a box) shows in 3 tones with outlines.
+**Sketsi-kaveri:** The sample image (a ball and a box) shows in 3 tones with outlines.
 
 1. Draw a sphere, a cube, a cylinder, a cone and a pyramid.
 2. Draw each form from 3 or 4 different angles.
@@ -96,11 +96,11 @@ Your eyes learn faster than your hands. Practice closes the gap between them.
 
 *Use the width as 1 unit. Then count how many units tall the object is. Your drawing must have the same numbers.*
 
-**Sketch Buddy:** The photo shows with a 3 × 3 grid. The Measure tool is on.
+**Sketsi-kaveri:** The photo shows with a 3 × 3 grid. The Measure tool is on.
 
 1. Put a cup or a box on a table. Take a photo of it.
-2. Open the photo in Sketch Buddy.
-3. Click **Set up Sketch Buddy**. The Measure tool turns on.
+2. Open the photo in Sketsi-kaveri.
+3. Click **Set up Sketsi-kaveri**. The Measure tool turns on.
 4. Drag a line over the width of the object. Click **Use as unit**.
 5. Drag a line over the height. Read how many units tall the object is.
 6. Draw the object. Measure your drawing with your pencil. Make the numbers the same.
@@ -113,9 +113,9 @@ Your eyes learn faster than your hands. Practice closes the gap between them.
 
 *Draw 1 form in 2 minutes. Do 5 forms each day.*
 
-**Sketch Buddy:** The timer in the Practice tab is set to 2 minutes.
+**Sketsi-kaveri:** The timer in the Practice tab is set to 2 minutes.
 
-1. Click **Set up Sketch Buddy**. The timer is set to 2 minutes.
+1. Click **Set up Sketsi-kaveri**. The timer is set to 2 minutes.
 2. Click **Start** in the **Practice** tab.
 3. Draw 1 form before the time ends.
 4. Do 5 forms each day.
@@ -161,9 +161,9 @@ Many people feel stuck here, because value is hard. Keep going. It takes time.
 
 *The 5 parts of light on a form. The core shadow is darker than the reflected light next to it.*
 
-**Sketch Buddy:** The sample image shows in 5 tones.
+**Sketsi-kaveri:** The sample image shows in 5 tones.
 
-1. Click **Set up Sketch Buddy**. The sample ball shows in 5 tones.
+1. Click **Set up Sketsi-kaveri**. The sample ball shows in 5 tones.
 2. Find the highlight, the middle tone, the core shadow, the reflected light and the cast shadow.
 3. Click each tone in the **Value Selector** to see where it is.
 4. Draw a sphere. Add the 5 parts of light.
@@ -177,13 +177,13 @@ Many people feel stuck here, because value is hard. Keep going. It takes time.
 
 *Each step must be the same change from the step before it. In watercolor, the white paper is the lightest value.*
 
-**Sketch Buddy:** The image shows in 9 tones with false colors, so close tones are easy to tell apart.
+**Sketsi-kaveri:** The image shows in 9 tones with false colors, so close tones are easy to tell apart.
 
 1. Draw a row of 5 boxes. Fill them from white to black with the pencil.
 2. Paint the same scale with 1 watercolor. Use water to make the light steps.
 3. Then make a 9-step scale. This is harder.
-4. Take a photo of your scales. Open the photo in Sketch Buddy.
-5. Click **Set up Sketch Buddy**. Click each box with the eyedropper. The steps must be even.
+4. Take a photo of your scales. Open the photo in Sketsi-kaveri.
+5. Click **Set up Sketsi-kaveri**. Click each box with the eyedropper. The steps must be even.
 
 #### 2.3 Water control
 
@@ -250,13 +250,13 @@ Color becomes enjoyable now, because your value practice supports it.
 
 *Two complements make a neutral in the middle. Some neutrals are warm, some are cool and some are almost gray.*
 
-**Sketch Buddy:** The Paint mixing window opens on the Mixer tab.
+**Sketsi-kaveri:** The Paint mixing window opens on the Mixer tab.
 
 1. Paint 3 strips: orange to blue, red to green, and yellow to purple.
 2. Start with 1 color on the left. Change slowly to its complement on the right.
 3. Look at the middle of each strip. The 2 colors make a neutral there.
 4. Compare the 3 neutrals. Is each one warm, cool or almost gray?
-5. To test mixes on the screen, click **Set up Sketch Buddy**. The paint mixer opens.
+5. To test mixes on the screen, click **Set up Sketsi-kaveri**. The paint mixer opens.
 
 #### 3.2 Analogous and complementary
 
@@ -279,10 +279,10 @@ Color becomes enjoyable now, because your value practice supports it.
 
 *Find the few colors that the picture needs. Then choose 3 or 4 paints that can mix them.*
 
-**Sketch Buddy:** The Color view shows the photo with 5 simple colors.
+**Sketsi-kaveri:** The Color view shows the photo with 5 simple colors.
 
 1. Open a photo that you want to paint.
-2. Click **Set up Sketch Buddy**. The photo shows with only 5 colors.
+2. Click **Set up Sketsi-kaveri**. The photo shows with only 5 colors.
 3. Read the list of colors. Each color shows its value and its area.
 4. Choose 3 or 4 paints that can mix these colors.
 5. Select a color and click **Mix this color** to get a recipe.
@@ -295,10 +295,10 @@ Color becomes enjoyable now, because your value practice supports it.
 
 *In sunlight, the lights are warm and the shadows are cool.*
 
-**Sketch Buddy:** The Color view shows the warm and cool map.
+**Sketsi-kaveri:** The Color view shows the warm and cool map.
 
 1. Open a photo with sun and shadow.
-2. Click **Set up Sketch Buddy**. The warm and cool map shows.
+2. Click **Set up Sketsi-kaveri**. The warm and cool map shows.
 3. Check if the shadows are cooler than the lights.
 4. Paint a small study. Make the lights warm and the shadows cool.
 
@@ -322,7 +322,7 @@ Color becomes enjoyable now, because your value practice supports it.
 - ☐ I can paint a study with only 3 or 4 colors.
 - ☐ I let a layer dry before I paint the next layer.
 
-> **Tip:** Sketch Buddy mixes like opaque paint. In watercolor, add water to make a color lighter. Do not add white.
+> **Tip:** Sketsi-kaveri mixes like opaque paint. In watercolor, add water to make a color lighter. Do not add white.
 
 ---
 
@@ -360,10 +360,10 @@ Composition makes your work look confident. It is not about filling the page. It
 
 *Three thumbnails of 1 scene. Each one tries a different crop or a different value pattern.*
 
-**Sketch Buddy:** The image shows in 2 tones (Notan) with thirds lines. The timer is set to 6 minutes.
+**Sketsi-kaveri:** The image shows in 2 tones (Notan) with thirds lines. The timer is set to 6 minutes.
 
 1. Choose 2 different scenes or photos.
-2. Click **Set up Sketch Buddy**. The image shows in 2 tones with thirds lines. The timer is set to 6 minutes.
+2. Click **Set up Sketsi-kaveri**. The image shows in 2 tones with thirds lines. The timer is set to 6 minutes.
 3. For each scene, draw 2 or 3 small thumbnails. Make each one about 5 × 7 cm.
 4. Use only a pencil. Draw only the big shapes of light and dark. Do not draw outlines or details.
 5. Try a different crop or a different value pattern in each thumbnail.
@@ -377,7 +377,7 @@ Composition makes your work look confident. It is not about filling the page. It
 
 *Try 3 crops. Keep the crop with the clearest big shapes in the Notan.*
 
-**Sketch Buddy:** The image shows in 2 tones with thirds lines.
+**Sketsi-kaveri:** The image shows in 2 tones with thirds lines.
 
 1. Open a busy photo.
 2. Click the **crop** button. Select the shape of your paper.
@@ -435,13 +435,13 @@ You do not only practice now. You study.
 
 *One subject in 3 value keys. The histogram shows where most of the values are.*
 
-**Sketch Buddy:** The image shows in 5 tones. The note under the histogram shows the value key.
+**Sketsi-kaveri:** The image shows in 5 tones. The note under the histogram shows the value key.
 
 1. Choose 1 simple subject.
 2. Paint it in a high key: mostly light values.
 3. Paint it again in a middle key: mostly middle values.
 4. Paint it again in a low key: mostly dark values.
-5. Open a photo of each painting. Click **Set up Sketch Buddy**. Read the value key under the histogram.
+5. Open a photo of each painting. Click **Set up Sketsi-kaveri**. Read the value key under the histogram.
 
 #### 5.2 Master study
 
@@ -451,12 +451,12 @@ You do not only practice now. You study.
 
 *A master study has 5 steps. The questions before and after are where you learn the most.*
 
-**Sketch Buddy:** The image shows in 3 tones, for the value thumbnail.
+**Sketsi-kaveri:** The image shows in 3 tones, for the value thumbnail.
 
 1. Choose a painting by an artist that you admire. Museums share many old paintings for free.
-2. Open a photo of the painting in Sketch Buddy.
+2. Open a photo of the painting in Sketsi-kaveri.
 3. Open the **Master study worksheet** in this window. Answer the "Before you paint" questions.
-4. Click **Set up Sketch Buddy**. Draw a small value thumbnail from the 3 tones.
+4. Click **Set up Sketsi-kaveri**. Draw a small value thumbnail from the 3 tones.
 5. Paint the study. Copy the values, the shapes and the edges.
 6. Answer the "After you paint" questions in the worksheet.
 
@@ -502,11 +502,11 @@ The basics are not behind you. You come back to them, and each time you see more
 
 *A small sketch each day adds up. Use a photo set and the 2-minute timer.*
 
-**Sketch Buddy:** The timer in the Practice tab is set to 2 minutes.
+**Sketsi-kaveri:** The timer in the Practice tab is set to 2 minutes.
 
 1. Sketch for 10 to 15 minutes each day.
 2. Open 5 to 10 photos at the same time to make a photo set.
-3. Click **Set up Sketch Buddy**. The timer is set to 2 minutes.
+3. Click **Set up Sketsi-kaveri**. The timer is set to 2 minutes.
 4. Turn on **Next photo when the time ends** in the **Practice** tab. Click **Start**.
 
 #### 6.2 Plan each painting
@@ -517,10 +517,10 @@ The basics are not behind you. You come back to them, and each time you see more
 
 *Plan each painting in 5 steps: photo, Notan, thumbnails, 3 tones, then paint.*
 
-**Sketch Buddy:** The image shows in 2 tones (Notan) with thirds lines.
+**Sketsi-kaveri:** The image shows in 2 tones (Notan) with thirds lines.
 
 1. Open the photo for your next painting.
-2. Click **Set up Sketch Buddy**. Check the Notan. Crop if necessary.
+2. Click **Set up Sketsi-kaveri**. Check the Notan. Crop if necessary.
 3. Draw 2 thumbnails. Choose the best one.
 4. Change to 3 tones. Plan your light, middle and dark shapes.
 5. Then paint. Keep the plan simple.
@@ -549,7 +549,7 @@ The basics are not behind you. You come back to them, and each time you see more
 
 ## Master study worksheet
 
-Use this worksheet for each master study. In Sketch Buddy, open it in the Learn window under **12-month path**.
+Use this worksheet for each master study. In Sketsi-kaveri, open it in the Learn window under **12-month path**.
 
 **My focus** (choose 1): Value structure, Color harmony, Edges, Composition.
 
@@ -588,4 +588,4 @@ Each time, you see them more clearly. This is how strong paintings are made.
 
 ## Credit
 
-The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane. Her courses are at malleryjane.com. The text in Sketch Buddy is new, simplified text.
+The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane. Her courses are at malleryjane.com. The text in Sketsi-kaveri is new, simplified text.

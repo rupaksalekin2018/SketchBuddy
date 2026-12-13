@@ -300,7 +300,7 @@ check((await page.locator('#dlg-learn article h3').textContent()) === 'Learn to 
 check((await page.locator('#dlg-learn article .path-fig svg').count()) === 4, 'Stage 1 must show 4 pictures');
 check((await page.locator('#dlg-learn article .path-practice .path-fig figcaption').first().textContent())?.includes('5 basic forms'), 'The picture caption is missing');
 await shot('10c-path-stage');
-await page.getByRole('button', { name: 'Set up Sketch Buddy' }).first().click();
+await page.getByRole('button', { name: 'Set up Sketsi-kaveri' }).first().click();
 await page.waitForFunction(() => !document.querySelector('#dlg-learn')?.hasAttribute('open'));
 await waitIdle();
 check((await page.locator('#tab-values').getAttribute('aria-selected')) === 'true', 'The set-up did not open the Values tab');

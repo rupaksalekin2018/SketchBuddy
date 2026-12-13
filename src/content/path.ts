@@ -3,7 +3,7 @@
  *
  * The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor"
  * by Mallery Jane (malleryjane.com). All text here is new text in simple English,
- * written for Sketch Buddy. It does not copy the original text or images.
+ * written for Sketsi-kaveri. It does not copy the original text or images.
  *
  * Writing rules (docs/WRITING-RULES.md): one instruction per sentence,
  * 20 words or fewer per instruction, active voice. Text between ** and ** shows in bold.
@@ -25,7 +25,7 @@ export interface PathPractice {
   minutes: number;
   /** Numbered instructions. */
   steps: string[];
-  /** "Set up Sketch Buddy" applies this. */
+  /** "Set up Sketsi-kaveri" applies this. */
   setup?: PathSetup;
   /** One sentence: what the set-up shows. */
   app?: string;
@@ -53,12 +53,12 @@ export const PATH_SUMMARY = [
   'This path is a plan for 1 year of drawing and watercolor practice.',
   'It has 6 stages. Each stage takes about 2 months.',
   'Each stage tells you what to practice, and what to ignore for now.',
-  'Sketch Buddy sets up the correct view for each practice.',
+  'Sketsi-kaveri sets up the correct view for each practice.',
   'Go at your own speed. It is fine if a stage takes longer.',
 ];
 
 export const PATH_CREDIT =
-  'The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane. Her courses are at malleryjane.com. The text in Sketch Buddy is new, simplified text.';
+  'The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane. Her courses are at malleryjane.com. The text in Sketsi-kaveri is new, simplified text.';
 
 export const PATH: PathStage[] = [
   {
@@ -93,8 +93,8 @@ export const PATH: PathStage[] = [
         minutes: 20,
         steps: [
           'Put a cup or a box on a table. Take a photo of it.',
-          'Open the photo in Sketch Buddy.',
-          'Click **Set up Sketch Buddy**. The Measure tool turns on.',
+          'Open the photo in Sketsi-kaveri.',
+          'Click **Set up Sketsi-kaveri**. The Measure tool turns on.',
           'Drag a line over the width of the object. Click **Use as unit**.',
           'Drag a line over the height. Read how many units tall the object is.',
           'Draw the object. Measure your drawing with your pencil. Make the numbers the same.',
@@ -106,7 +106,7 @@ export const PATH: PathStage[] = [
         id: 'daily-forms',
         title: 'Short daily practice',
         minutes: 10,
-        steps: ['Click **Set up Sketch Buddy**. The timer is set to 2 minutes.', 'Click **Start** in the **Practice** tab.', 'Draw 1 form before the time ends.', 'Do 5 forms each day.'],
+        steps: ['Click **Set up Sketsi-kaveri**. The timer is set to 2 minutes.', 'Click **Start** in the **Practice** tab.', 'Draw 1 form before the time ends.', 'Do 5 forms each day.'],
         setup: { timer: 120 },
         app: 'The timer in the Practice tab is set to 2 minutes.',
       },
@@ -133,7 +133,7 @@ export const PATH: PathStage[] = [
         title: 'The 5 parts of light on a form',
         minutes: 30,
         steps: [
-          'Click **Set up Sketch Buddy**. The sample ball shows in 5 tones.',
+          'Click **Set up Sketsi-kaveri**. The sample ball shows in 5 tones.',
           'Find the highlight, the middle tone, the core shadow, the reflected light and the cast shadow.',
           'Click each tone in the **Value Selector** to see where it is.',
           'Draw a sphere. Add the 5 parts of light.',
@@ -150,8 +150,8 @@ export const PATH: PathStage[] = [
           'Draw a row of 5 boxes. Fill them from white to black with the pencil.',
           'Paint the same scale with 1 watercolor. Use water to make the light steps.',
           'Then make a 9-step scale. This is harder.',
-          'Take a photo of your scales. Open the photo in Sketch Buddy.',
-          'Click **Set up Sketch Buddy**. Click each box with the eyedropper. The steps must be even.',
+          'Take a photo of your scales. Open the photo in Sketsi-kaveri.',
+          'Click **Set up Sketsi-kaveri**. Click each box with the eyedropper. The steps must be even.',
         ],
         setup: { render: { view: 'values', levels: 9, notan: false, colorize: 'false', highlight: -1 } },
         app: 'The image shows in 9 tones with false colors, so close tones are easy to tell apart.',
@@ -205,7 +205,7 @@ export const PATH: PathStage[] = [
           'Start with 1 color on the left. Change slowly to its complement on the right.',
           'Look at the middle of each strip. The 2 colors make a neutral there.',
           'Compare the 3 neutrals. Is each one warm, cool or almost gray?',
-          'To test mixes on the screen, click **Set up Sketch Buddy**. The paint mixer opens.',
+          'To test mixes on the screen, click **Set up Sketsi-kaveri**. The paint mixer opens.',
         ],
         setup: { mixer: true },
         app: 'The Paint mixing window opens on the Mixer tab.',
@@ -227,7 +227,7 @@ export const PATH: PathStage[] = [
         minutes: 20,
         steps: [
           'Open a photo that you want to paint.',
-          'Click **Set up Sketch Buddy**. The photo shows with only 5 colors.',
+          'Click **Set up Sketsi-kaveri**. The photo shows with only 5 colors.',
           'Read the list of colors. Each color shows its value and its area.',
           'Choose 3 or 4 paints that can mix these colors.',
           'Select a color and click **Mix this color** to get a recipe.',
@@ -241,7 +241,7 @@ export const PATH: PathStage[] = [
         minutes: 15,
         steps: [
           'Open a photo with sun and shadow.',
-          'Click **Set up Sketch Buddy**. The warm and cool map shows.',
+          'Click **Set up Sketsi-kaveri**. The warm and cool map shows.',
           'Check if the shadows are cooler than the lights.',
           'Paint a small study. Make the lights warm and the shadows cool.',
         ],
@@ -262,7 +262,7 @@ export const PATH: PathStage[] = [
       },
     ],
     ready: ['I can mix a neutral from 2 complements.', 'I can paint a study with only 3 or 4 colors.', 'I let a layer dry before I paint the next layer.'],
-    tip: 'Sketch Buddy mixes like opaque paint. In watercolor, add water to make a color lighter. Do not add white.',
+    tip: 'Sketsi-kaveri mixes like opaque paint. In watercolor, add water to make a color lighter. Do not add white.',
   },
   {
     id: 'composition',
@@ -286,7 +286,7 @@ export const PATH: PathStage[] = [
         minutes: 40,
         steps: [
           'Choose 2 different scenes or photos.',
-          'Click **Set up Sketch Buddy**. The image shows in 2 tones with thirds lines. The timer is set to 6 minutes.',
+          'Click **Set up Sketsi-kaveri**. The image shows in 2 tones with thirds lines. The timer is set to 6 minutes.',
           'For each scene, draw 2 or 3 small thumbnails. Make each one about 5 × 7 cm.',
           'Use only a pencil. Draw only the big shapes of light and dark. Do not draw outlines or details.',
           'Try a different crop or a different value pattern in each thumbnail.',
@@ -345,7 +345,7 @@ export const PATH: PathStage[] = [
           'Paint it in a high key: mostly light values.',
           'Paint it again in a middle key: mostly middle values.',
           'Paint it again in a low key: mostly dark values.',
-          'Open a photo of each painting. Click **Set up Sketch Buddy**. Read the value key under the histogram.',
+          'Open a photo of each painting. Click **Set up Sketsi-kaveri**. Read the value key under the histogram.',
         ],
         setup: { render: { view: 'values', notan: false, levels: 5, simplify: 30, highlight: -1, colorize: 'off' } },
         app: 'The image shows in 5 tones. The note under the histogram shows the value key.',
@@ -356,9 +356,9 @@ export const PATH: PathStage[] = [
         minutes: 90,
         steps: [
           'Choose a painting by an artist that you admire. Museums share many old paintings for free.',
-          'Open a photo of the painting in Sketch Buddy.',
+          'Open a photo of the painting in Sketsi-kaveri.',
           'Open the **Master study worksheet** in this window. Answer the "Before you paint" questions.',
-          'Click **Set up Sketch Buddy**. Draw a small value thumbnail from the 3 tones.',
+          'Click **Set up Sketsi-kaveri**. Draw a small value thumbnail from the 3 tones.',
           'Paint the study. Copy the values, the shapes and the edges.',
           'Answer the "After you paint" questions in the worksheet.',
         ],
@@ -385,7 +385,7 @@ export const PATH: PathStage[] = [
         steps: [
           'Sketch for 10 to 15 minutes each day.',
           'Open 5 to 10 photos at the same time to make a photo set.',
-          'Click **Set up Sketch Buddy**. The timer is set to 2 minutes.',
+          'Click **Set up Sketsi-kaveri**. The timer is set to 2 minutes.',
           'Turn on **Next photo when the time ends** in the **Practice** tab. Click **Start**.',
         ],
         setup: { timer: 120 },
@@ -397,7 +397,7 @@ export const PATH: PathStage[] = [
         minutes: 30,
         steps: [
           'Open the photo for your next painting.',
-          'Click **Set up Sketch Buddy**. Check the Notan. Crop if necessary.',
+          'Click **Set up Sketsi-kaveri**. Check the Notan. Crop if necessary.',
           'Draw 2 thumbnails. Choose the best one.',
           'Change to 3 tones. Plan your light, middle and dark shapes.',
           'Then paint. Keep the plan simple.',
@@ -468,7 +468,7 @@ export function worksheetText(w: Worksheet): string {
   WORKSHEET_BEFORE.forEach((q, i) => lines.push(`**${q}**`, '', w.before[i] || '', ''));
   lines.push('## After you paint', '');
   WORKSHEET_AFTER.forEach((q, i) => lines.push(`**${q}**`, '', w.after[i] || '', ''));
-  lines.push('Made with Sketch Buddy.');
+  lines.push('Made with Sketsi-kaveri.');
   return lines.join('\n');
 }
 

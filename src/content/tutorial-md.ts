@@ -31,7 +31,7 @@ export function tutorialMarkdown(): string {
   out.push('- Draw **shapes and tones**. Do not draw "an eye" or "a nose".');
   out.push('- Work from **big to small**: silhouette, big dark shapes, middle tones, small shapes, details.');
   out.push('- **Check and correct** at each step. Erase and redraw when a shape is wrong.');
-  out.push('- Sketch Buddy shows the correct view for each step. You see only what you need now.', '');
+  out.push('- Sketsi-kaveri shows the correct view for each step. You see only what you need now.', '');
   out.push('### Materials', '');
   for (const m of MATERIALS) out.push(`- ${m}`);
   out.push('');
@@ -56,7 +56,7 @@ export function tutorialMarkdown(): string {
     out.push(`⏱ ${s.minutes} minutes`, '');
     out.push(`**Goal:** ${s.goal}`, '');
     out.push(`**On the screen:** ${s.app}`, '');
-    out.push(`![Step ${n} in Sketch Buddy. ${s.app}](images/tutorial/step-${String(n).padStart(2, '0')}.jpg)`, '');
+    out.push(`![Step ${n} in Sketsi-kaveri. ${s.app}](images/tutorial/step-${String(n).padStart(2, '0')}.jpg)`, '');
     out.push('**Do this**', '');
     s.steps.forEach((t, k) => out.push(`${k + 1}. ${t}`));
     out.push('');

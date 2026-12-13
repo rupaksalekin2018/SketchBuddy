@@ -643,7 +643,7 @@ export function createColorUi(ctx: ColorContext) {
         g.fillText(`${formatCode(p.rgb, cp.colorCode)} · Value ${v(d.lightness)}`, x + s + 8 * scale, y + s * 0.75);
       });
     }
-    downloadBlob(await canvasToBlob(c), 'sketch-buddy-color-map.png');
+    downloadBlob(await canvasToBlob(c), 'sketsi-kaveri-color-map.png');
     ctx.say('The color map is downloaded.');
   }
 
@@ -668,7 +668,7 @@ export function createColorUi(ctx: ColorContext) {
         ].join(','),
       );
     });
-    downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'sketch-buddy-colors.csv');
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'sketsi-kaveri-colors.csv');
     ctx.say('The color list is downloaded.');
   }
 
@@ -1040,7 +1040,7 @@ export function createColorUi(ctx: ColorContext) {
       const text = s.parts.map((p, i) => `${whole[i]} ${PAINT_BY_ID.get(p.paint)?.name ?? p.paint}`).join(' + ');
       lines.push([esc(s.name), formatCode(s.target, 'hex'), esc(text), s.deltaE.toFixed(1)].join(','));
     }
-    downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'sketch-buddy-recipes.csv');
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'sketsi-kaveri-recipes.csv');
   }
 
   async function recipesPdf(): Promise<void> {
@@ -1053,7 +1053,7 @@ export function createColorUi(ctx: ColorContext) {
     doc.text('Paint recipes', m, y);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.text(`Made with Sketch Buddy · ${new Date().toLocaleDateString()} · Recipes are estimates. Real paints differ by brand.`, m, y + 6);
+    doc.text(`Made with Sketsi-kaveri · ${new Date().toLocaleDateString()} · Recipes are estimates. Real paints differ by brand.`, m, y + 6);
     y += 14;
     for (const s of cp.savedRecipes) {
       if (y > 270) {
@@ -1075,7 +1075,7 @@ export function createColorUi(ctx: ColorContext) {
       doc.text(`Target ${formatCode(s.target, 'hex')} · ΔE ${s.deltaE.toFixed(1)}`, m + 42, y + 16);
       y += 24;
     }
-    doc.save('sketch-buddy-recipes.pdf');
+    doc.save('sketsi-kaveri-recipes.pdf');
   }
 
   function renderMixing(): void {
