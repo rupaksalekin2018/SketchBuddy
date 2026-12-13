@@ -4,7 +4,10 @@ import { boldHtml, MATERIALS, MISTAKES, TUTORIAL, TUTORIAL_SUMMARY, TUTORIAL_TIT
 import { AiEngine, Engine } from './engine';
 import { composeView, downloadPng, downloadPrintSheet } from './export';
 import { createColorUi, DEFAULT_COLOR_PREFS, type ColorPrefs, type PickedColor } from './color-ui';
+import type { PathPractice, Worksheet } from './content/path';
+import { createPathView } from './path-ui';
 import { lightnessToGray } from './filters/color';
+import { valueKey } from './filters/quantize';
 import { formatValue, VALUE_SCALE_NAMES, type ColorCode, type Rgb, type ValueScale } from './filters/colorinfo';
 import type { Swatch } from './filters/palette';
 import {
@@ -68,6 +71,12 @@ interface Prefs {
   color: ColorPrefs;
   /** Add a line with the settings at the bottom of exported images. */
   exportDetails: boolean;
+  /** 12-month path: the current stage, the ticks and the worksheets. */
+  pathStage: number;
+  pathDone: Record<string, boolean>;
+  worksheets: Worksheet[];
+  /** The Learn window shows the lessons or the 12-month path. */
+  learnMode: 'lessons' | 'path';
 }
 
 const DEFAULT_PREFS: Prefs = {
@@ -87,6 +96,10 @@ const DEFAULT_PREFS: Prefs = {
   tutorialChecks: {},
   color: DEFAULT_COLOR_PREFS,
   exportDetails: true,
+  pathStage: 0,
+  pathDone: {},
+  worksheets: [],
+  learnMode: 'lessons',
 };
 
 const prefs: Prefs = loadPrefs(structuredClone(DEFAULT_PREFS));
@@ -827,7 +840,9 @@ function updateRange(): void {
   acc = 0;
   let hi = hist.length - 1;
   for (; hi > 0 && acc + hist[hi] <= cut; hi--) acc += hist[hi];
-  rangeEl.textContent = `Value range (${rangePart}% of the pixels): from ${fmtValue(lo / hist.length)} to ${fmtValue((hi + 1) / hist.length)}.`;
+  const k = valueKey(hist);
+  const keyText = k.key === 'high' ? 'High key (mostly light values)' : k.key === 'low' ? 'Low key (mostly dark values)' : 'Middle key (mostly middle values)';
+  rangeEl.textContent = `Value range (${rangePart}% of the pixels): from ${fmtValue(lo / hist.length)} to ${fmtValue((hi + 1) / hist.length)}. Value key: ${keyText}. Light: ${Math.round(k.light * 100)}%. Dark: ${Math.round(k.dark * 100)}%.`;
 }
 
 /** The middle value of the photo (half of the pixels are darker). */
@@ -1805,8 +1820,46 @@ async function openGallery(): Promise<void> {
   }
 }
 
-function openLearn(lessonId = 'start'): void {
+/** The view (tab) that shows the controls for a view. */
+const TAB_OF_VIEW: Record<View, TabId> = { photo: 'photo', values: 'values', color: 'color', sketch: 'sketch' };
+
+/** "Set up Sketch Buddy" for a practice of the 12-month path. */
+async function setUpPractice(p: PathPractice): Promise<void> {
+  const s = p.setup;
+  if (!s) return;
+  ($('#dlg-learn') as HTMLDialogElement).close();
+  if (s.sample) await useOriginal(sampleImage(), 'Sample still life');
+  setEyedropper(false);
+  if (s.render) setRender({ highlight: -1, ...s.render });
+  if (s.guides) setGuides(s.guides);
+  setMeasure(!!s.measure);
+  if (s.timer) {
+    prefs.timerSeconds = s.timer;
+    persist();
+    timer.set(s.timer);
+    syncAll();
+    selectTab('practice');
+  } else if (s.render?.view) {
+    selectTab(TAB_OF_VIEW[s.render.view]);
+  }
+  if (s.mixer) colorUi.openMixing(null, 'mixer');
+  say(`Sketch Buddy is set up for "${p.title}".`);
+}
+
+const pathView = createPathView({ prefs, persist, say, setUp: (p) => void setUpPractice(p) });
+
+function openLearn(lessonId = 'start', mode: 'lessons' | 'path' = prefs.learnMode): void {
   const dlg = $('#dlg-learn') as HTMLDialogElement;
+  if (mode === 'path') {
+    prefs.learnMode = 'path';
+    persist();
+    pathView.render();
+    dialogShell(dlg, 'Learn', 'dlg-learn-title', learnSwitch('path', dlg), pathView.element);
+    if (!dlg.open) dlg.showModal();
+    return;
+  }
+  prefs.learnMode = 'lessons';
+  persist();
   const list = h('nav', { class: 'lesson-list', 'aria-label': 'Lessons' });
   const article = h('article', { class: 'lesson' });
   const show = (id: string) => {
@@ -1821,9 +1874,23 @@ function openLearn(lessonId = 'start'): void {
     b.addEventListener('click', () => show(l.id));
     list.append(b);
   }
-  dialogShell(dlg, 'Learn', 'dlg-learn-title', h('div', { class: 'learn' }, list, article));
+  dialogShell(dlg, 'Learn', 'dlg-learn-title', learnSwitch('lessons', dlg), h('div', { class: 'learn' }, list, article));
   show(lessonId);
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
+}
+
+/** The switch at the top of the Learn window: short lessons, or the 12-month path. */
+function learnSwitch(mode: 'lessons' | 'path', _dlg: HTMLDialogElement): HTMLElement {
+  return segmented(
+    'Learn',
+    [
+      { value: 'lessons', label: 'Lessons' },
+      { value: 'path', label: '12-month path' },
+    ],
+    mode,
+    (v) => openLearn('start', v),
+    'learn-switch',
+  ).el;
 }
 
 const KEYS: [string, string][] = [
@@ -2023,8 +2090,12 @@ function openHelp(): void {
       { class: 'row' },
       button('Open the lessons', () => {
         dlg.close();
-        openLearn();
+        openLearn('start', 'lessons');
       }, { icon: icons.learn }),
+      button('Open the 12-month path', () => {
+        dlg.close();
+        openLearn('start', 'path');
+      }, { icon: icons.next }),
       button('Open the portrait tutorial', () => {
         dlg.close();
         openTutorial();

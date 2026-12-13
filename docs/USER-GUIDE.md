@@ -179,7 +179,8 @@ To crop the photo:
 - Dark values are on the left. Light values are on the right.
 - The blue lines show where the tones split.
 - Drag a blue line to move a split. The method changes to **Custom**.
-- The note under the chart shows the value range of the photo. Select **90%**, **95%** or **99%** of the pixels. A smaller part ignores small, very dark or very light spots.
+- The note under the chart shows the value range and the value key of the photo. High key: mostly light values. Low key: mostly dark values.
+- The value range is for the part of the pixels that you select. Select **90%**, **95%** or **99%** of the pixels. A smaller part ignores small, very dark or very light spots.
 
 ### Colorize
 
@@ -505,6 +506,32 @@ The portrait tutorial takes you from a blank page to a finished portrait in 13 s
 - The app remembers your step and your ticks. You can stop and continue later.
 - Click **All steps** to see the list of steps. Click a step to go to it.
 - Click **Stop the tutorial** in **All steps** to start again from the beginning.
+
+### 12-month learning path
+
+The 12-month path is in the **Learn** window. It is a plan for 1 year of drawing and watercolor practice. Read the full path in [LEARNING-PATH.md](LEARNING-PATH.md).
+
+1. Click **Learn** at the top of the page.
+2. Click **12-month path**.
+3. Click **Start stage 1**. Or select a stage in the list.
+4. Read the goal, **Focus on** and **Ignore for now**.
+5. For a practice, click **Set up Sketch Buddy**. The Learn window closes and the app shows the correct view.
+6. Do the practice on paper. Then open the Learn window again and tick **Done**.
+7. When you can tick all items under **Ready for the next stage**, click **Next stage**.
+
+- The list shows how many practices are done in each stage. "You are here" marks your stage.
+- Click **This is my stage now** to change your stage.
+
+### Master study worksheet
+
+1. Open the **12-month path** in the **Learn** window.
+2. Click **Master study worksheet**. Then click **New worksheet**.
+3. Type the artist and the painting. Tick 1 focus.
+4. Answer the **Before you paint** questions.
+5. Paint the study. Then answer the **After you paint** questions.
+6. Click **Download (text file)** to keep a copy.
+
+The app saves your answers on this device while you type.
 
 ### Timer
 

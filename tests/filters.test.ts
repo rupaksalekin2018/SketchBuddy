@@ -288,3 +288,17 @@ describe('values view options', () => {
     expect(small.lightness).not.toBeCloseTo(large.lightness, 2);
   });
 });
+
+describe('value key', () => {
+  it('finds high, middle and low keys', async () => {
+    const { valueKey } = await import('../src/filters/quantize');
+    const make = (v: number) => {
+      const h = new Uint32Array(100);
+      h[Math.floor(v * 99)] = 1000;
+      return h;
+    };
+    expect(valueKey(make(0.85)).key).toBe('high');
+    expect(valueKey(make(0.15)).key).toBe('low');
+    expect(valueKey(make(0.5)).key).toBe('middle');
+  });
+});

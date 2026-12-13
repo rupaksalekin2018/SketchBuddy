@@ -684,12 +684,13 @@ export function createColorUi(ctx: ColorContext) {
 
   const palettePaints = (): Paint[] => cp.palette.map((id) => PAINT_BY_ID.get(id)).filter((p): p is Paint => !!p);
 
-  function openMixing(rgb: Rgb | null): void {
+  function openMixing(rgb: Rgb | null, tab: 'match' | 'mixer' | 'paints' | 'saved' | null = null): void {
     if (rgb) {
       target = rgb;
       mixTab = 'match';
       computeRecipes();
     }
+    if (tab) mixTab = tab;
     renderMixing();
     if (!dlg.open) dlg.showModal();
   }

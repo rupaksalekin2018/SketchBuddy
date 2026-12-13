@@ -36,3 +36,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Content credit
+
+| Part | Credit |
+|---|---|
+| Order of the stages of the 12-month learning path | "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane (malleryjane.com). The text in Sketch Buddy is new, simplified text. No text or images are copied. |

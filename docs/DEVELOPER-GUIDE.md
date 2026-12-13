@@ -104,6 +104,9 @@ src/content/learn.ts           The Learn lessons
 src/content/tutorial.ts        The portrait tutorial (text and app set-up for each step)
 src/content/tutorial-md.ts     Makes docs/TUTORIAL-PORTRAIT.md from the tutorial
 src/color-ui.ts                The Color tab and the Paint mixing window
+src/content/path.ts            The 12-month learning path (text, set-up and worksheet)
+src/content/path-md.ts         Makes docs/LEARNING-PATH.md from the path
+src/path-ui.ts                 The 12-month path in the Learn window
 src/storage.ts                 Gallery (IndexedDB) and settings (localStorage)
 src/export.ts                  PNG and PDF export
 src/sw-template.js             Service worker template
@@ -294,6 +297,17 @@ The workflow runs `npm test` before the build. If a test fails, GitHub does not 
 
 3. If a screenshot must change, replace the file in `docs/images/tutorial`.
 4. Run `npm test`. The test fails if the document is old or a sentence is too long.
+
+### Change the 12-month learning path
+
+1. Change the text or the set-up in `src/content/path.ts`.
+2. Make the document again:
+
+   ```bash
+   UPDATE_DOCS=1 npx vitest run tests/path.test.ts
+   ```
+
+3. Run `npm test`.
 
 ### General rules
 

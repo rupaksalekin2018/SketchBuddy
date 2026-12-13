@@ -20,13 +20,14 @@ Sketch Buddy is a free web app for people who learn to draw.
 
 1. [Start in 3 steps](#1-start-in-3-steps)
 2. [Portrait tutorial](#2-portrait-tutorial)
-3. [What Sketch Buddy can do](#3-what-sketch-buddy-can-do)
-4. [Install the app](#4-install-the-app)
-5. [Privacy](#5-privacy)
-6. [Help](#6-help)
-7. [For developers](#7-for-developers)
-8. [Writing rules](#8-writing-rules)
-9. [Credits and license](#9-credits-and-license)
+3. [12-month learning path](#3-12-month-learning-path)
+4. [What Sketch Buddy can do](#4-what-sketch-buddy-can-do)
+5. [Install the app](#5-install-the-app)
+6. [Privacy](#6-privacy)
+7. [Help](#7-help)
+8. [For developers](#8-for-developers)
+9. [Writing rules](#9-writing-rules)
+10. [Credits and license](#10-credits-and-license)
 
 ---
 
@@ -67,9 +68,36 @@ Read the full tutorial with screenshots: [docs/TUTORIAL-PORTRAIT.md](docs/TUTORI
 
 ---
 
-## 3. What Sketch Buddy can do
+## 3. 12-month learning path
 
-### 3.1 Value study
+⏱ 6 stages of about 2 months. Level: beginner.
+
+The path is a plan for 1 year of drawing and watercolor practice. Each stage tells you what to practice, and what to ignore for now.
+
+| Stage | Months | Topic |
+|---|---|---|
+| 1 | 1 and 2 | Learn to see and draw basic forms |
+| 2 | 3 and 4 | Value and first watercolor |
+| 3 | 5 and 6 | Color and more watercolor |
+| 4 | 7 and 8 | Composition |
+| 5 | 9 and 10 | Value keys and master studies |
+| 6 | 11 and 12 | Sketching, value and composition again |
+
+1. Click **Learn** at the top of the app.
+2. Click **12-month path**.
+3. Click **Start stage 1**.
+
+Each practice has a **Set up Sketch Buddy** button and a **Done** box. The path also has a master study worksheet.
+
+Read the full path: [docs/LEARNING-PATH.md](docs/LEARNING-PATH.md).
+
+The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane (malleryjane.com). The text in Sketch Buddy is new, simplified text.
+
+---
+
+## 4. What Sketch Buddy can do
+
+### 4.1 Value study
 
 | Tool | What it does |
 |---|---|
@@ -78,14 +106,14 @@ Read the full tutorial with screenshots: [docs/TUTORIAL-PORTRAIT.md](docs/TUTORI
 | **Step by step** | Starts with 2 tones. Adds 1 tone at each step. |
 | **Notan** | Shows only light and dark. You set the split, or click **Auto split**. **Invert** swaps black and white. |
 | **Histogram** | Shows how much of each value the photo has. Drag a split line to set your own splits. |
-| **Value range** | Shows the darkest and the lightest values of the photo. |
+| **Value range and key** | Shows the darkest and the lightest values, and the value key (high, middle or low). |
 | **Colorize** | Shows the tones in gray, in the hue of the photo, or in false colors. |
 | **Outlines** | Draws a line around each tone shape. |
 | **Simplify shapes** | Removes small spots. You see big, clean shapes. |
 | **Eyedropper** | Shows the value of any point, with a magnifier. |
 | **Squint** | Blurs the details, so you see the big shapes. |
 
-### 3.2 Sketch Maker
+### 4.2 Sketch Maker
 
 The Sketch Maker changes a photo into a drawing guide.
 
@@ -101,7 +129,7 @@ The Sketch Maker changes a photo into a drawing guide.
 
 You can also set the **Line darkness**, and **Invert** the sketch to white lines on black.
 
-### 3.3 Color study
+### 4.3 Color study
 
 ![Sketch Buddy shows a coffee cup with numbered color markers and a list of colors.](docs/images/colors.jpg)
 
@@ -116,7 +144,7 @@ You can also set the **Line darkness**, and **Invert** the sketch to white lines
 | **Highlight similar colors** | Shows all areas that are close to a color. |
 | **Export** | Downloads the color map (PNG) or the color list (CSV). |
 
-### 3.4 Paint mixing
+### 4.4 Paint mixing
 
 ![The paint mixing window shows a recipe with 3 paints and the mixing steps.](docs/images/mixing.jpg)
 
@@ -132,7 +160,7 @@ You can also set the **Line darkness**, and **Invert** the sketch to white lines
 
 The recipes are estimates. Real paints differ by brand. Use the recipe as a start, and then trust your eyes.
 
-### 3.5 Photo tools
+### 4.5 Photo tools
 
 | Tool | What it does |
 |---|---|
@@ -143,7 +171,7 @@ The recipes are estimates. Real paints differ by brand. Use the recipe as a star
 | **Hold: original** | Shows the original photo while you hold the button. |
 | **Compare** | Shows the original photo on the left part of the image. |
 
-### 3.6 Guides and measuring
+### 4.6 Guides and measuring
 
 | Tool | What it does |
 |---|---|
@@ -155,7 +183,7 @@ The recipes are estimates. Real paints differ by brand. Use the recipe as a star
 | **Measure** | Shows the angle and the length of a line that you draw. |
 | **Unit** | Makes 1 length the unit. Other lengths show as a number of units. |
 
-### 3.7 Practice
+### 4.7 Practice
 
 | Tool | What it does |
 |---|---|
@@ -164,9 +192,9 @@ The recipes are estimates. Real paints differ by brand. Use the recipe as a star
 | **Photo set** | Opens many photos. The timer can go to the next photo. |
 | **Check my drawing** | Puts a photo of your drawing over the reference. |
 | **Focus mode** | Hides all controls. Shows only the image. |
-| **Learn** | 16 short lessons, exercises and a glossary. |
+| **Learn** | 16 short lessons, a 12-month learning path, a master study worksheet and a glossary. |
 
-### 3.8 Save and settings
+### 4.8 Save and settings
 
 | Tool | What it does |
 |---|---|
@@ -178,7 +206,7 @@ The recipes are estimates. Real paints differ by brand. Use the recipe as a star
 
 ---
 
-## 4. Install the app
+## 5. Install the app
 
 You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
@@ -192,7 +220,7 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
 ---
 
-## 5. Privacy
+## 6. Privacy
 
 - Sketch Buddy has no server. All image work happens in your browser.
 - The app does not upload your photos.
@@ -201,7 +229,7 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
 ---
 
-## 6. Help
+## 7. Help
 
 - In the app, click the **?** button or press the **?** key.
 - Read the [User Guide](docs/USER-GUIDE.md). Part 15 has answers to common problems.
@@ -209,13 +237,13 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 
 ---
 
-## 7. For developers
+## 8. For developers
 
 > **Summary:** Sketch Buddy is a static web app. It uses TypeScript and Vite. It has no server.
 
 The full guide is in [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md).
 
-### 7.1 Run the app on your computer
+### 8.1 Run the app on your computer
 
 ⏱ 5 minutes. You need Node.js 20 or newer.
 
@@ -245,7 +273,7 @@ The full guide is in [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md).
 
 5. Open the address that the terminal shows. Usually it is http://localhost:5173/.
 
-### 7.2 Commands
+### 8.2 Commands
 
 | Command | What it does |
 |---|---|
@@ -256,7 +284,7 @@ The full guide is in [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md).
 | `npm run preview` | Shows the files from the `dist` folder. |
 | `npm run smoke` | Runs the browser test. Playwright must be installed. |
 
-### 7.3 Put the app on GitHub Pages
+### 8.3 Put the app on GitHub Pages
 
 ⏱ 5 minutes. Do this one time.
 
@@ -272,7 +300,7 @@ After this, each push to the `main` branch updates the app.
 
 ---
 
-## 8. Writing rules
+## 9. Writing rules
 
 All text in this project follows the rules in [docs/WRITING-RULES.md](docs/WRITING-RULES.md). The rules come from ASD-STE100 Simplified Technical English.
 
@@ -283,7 +311,7 @@ All text in this project follows the rules in [docs/WRITING-RULES.md](docs/WRITI
 
 ---
 
-## 9. Credits and license
+## 10. Credits and license
 
 - Sketch Buddy has the MIT license. Read [LICENSE](LICENSE).
 - The AI line art model is "Informative Drawings" by Caroline Chan (MIT license). Joseph Rocca made the ONNX version.

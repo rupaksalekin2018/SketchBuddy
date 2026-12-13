@@ -135,3 +135,25 @@ export function displayValues(n: number, style: ToneStyle, means: number[]): num
     return scale;
   });
 }
+
+export type ValueKey = 'high' | 'middle' | 'low';
+
+/**
+ * The value key of an image, from a histogram of lightness (0–1).
+ * High key: most values are light. Low key: most values are dark. Middle key: all others.
+ */
+export function valueKey(hist: Uint32Array): { key: ValueKey; light: number; dark: number } {
+  let total = 0;
+  let light = 0;
+  let dark = 0;
+  const n = hist.length;
+  for (let i = 0; i < n; i++) {
+    const v = (i + 0.5) / n;
+    total += hist[i];
+    if (v >= 0.6) light += hist[i];
+    else if (v <= 0.4) dark += hist[i];
+  }
+  const l = total ? light / total : 0;
+  const d = total ? dark / total : 0;
+  return { key: l >= 0.6 ? 'high' : d >= 0.6 ? 'low' : 'middle', light: l, dark: d };
+}

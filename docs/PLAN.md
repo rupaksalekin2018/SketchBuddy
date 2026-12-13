@@ -237,6 +237,11 @@ Each phase ends with a working app that you can use.
 - ☑ Paint mixing: recipes, mixer, mix check, saved recipes.
 - ☑ More photo adjustments, crop shapes, grid options, value scales and color codes.
 
+### Phase 11 — Version 1.4 (done)
+
+- ☑ 12-month learning path with set-up buttons, ticks and a master study worksheet.
+- ☑ Value key under the histogram.
+
 ### Later (ideas)
 
 - ☐ Faster AI with WebGPU on computers that have it.

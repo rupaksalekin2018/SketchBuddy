@@ -2,6 +2,19 @@
 
 > **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
 
+## 1.4.0 — 13 December 2026
+
+### New
+
+- **12-month learning path** in the **Learn** window: 6 stages for sketching and watercolor.
+- Each stage has a goal, a focus list, an ignore list, practices and a "ready for the next stage" checklist.
+- Each practice with a **Set up Sketch Buddy** button sets up the correct view, timer or paint mixer.
+- **Done** boxes. The app remembers your stage and your ticks.
+- **Master study worksheet** with questions before and after you paint. The app saves it while you type. You can download it as a text file.
+- **Value key** (high, middle or low key) under the histogram in the **Values** tab.
+- New document: [docs/LEARNING-PATH.md](docs/LEARNING-PATH.md).
+- The order of the stages follows the "12-Month Roadmap for Sketching & Watercolor" by Mallery Jane. The text is new, simplified text.
+
 ## 1.3.0 — 13 December 2026
 
 ### New
