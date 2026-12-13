@@ -230,6 +230,13 @@ Each phase ends with a working app that you can use.
 
 - ☑ Portrait tutorial in 13 steps, in the app and as a document.
 
+### Phase 10 — Version 1.3 (done)
+
+- ☑ Color tab: simple colors, warm and cool map, picked colors with markers, color details and compare.
+- ☑ Find colors automatically, and highlight similar colors.
+- ☑ Paint mixing: recipes, mixer, mix check, saved recipes.
+- ☑ More photo adjustments, crop shapes, grid options, value scales and color codes.
+
 ### Later (ideas)
 
 - ☐ Faster AI with WebGPU on computers that have it.

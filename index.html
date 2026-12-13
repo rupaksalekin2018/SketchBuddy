@@ -35,6 +35,7 @@
         <div class="viewer-ui busy" id="busy" hidden><span class="spinner" aria-hidden="true"></span><span>Working…</span></div>
         <div class="viewer-ui probe" id="probe" hidden></div>
         <div class="viewer-ui focus-exit" id="focus-exit" hidden></div>
+        <button type="button" class="viewer-ui hold-original" id="hold-original" title="Hold to see the original photo">Hold: original</button>
         <div class="drop-hint" id="drop-hint" hidden><div>Drop the photo here</div></div>
       </section>
 
@@ -55,6 +56,7 @@
     <dialog id="dlg-learn" class="dialog wide" aria-labelledby="dlg-learn-title"></dialog>
     <dialog id="dlg-help" class="dialog" aria-labelledby="dlg-help-title"></dialog>
     <dialog id="dlg-welcome" class="dialog" aria-labelledby="dlg-welcome-title"></dialog>
+    <dialog id="dlg-mixing" class="dialog wide" aria-labelledby="dlg-mixing-title"></dialog>
     <div class="toast" id="toast" role="status" hidden></div>
 
     <input type="file" id="file-photo" accept="image/*" multiple hidden />

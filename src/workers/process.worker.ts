@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { extractColors, type ExtractMode } from '../filters/colorinfo';
 import { resizeGray } from '../filters/resize';
 import { Pipeline } from '../pipeline';
 import type { RenderSettings } from '../settings';
@@ -7,7 +8,8 @@ import type { RenderSettings } from '../settings';
 export type ProcessRequest =
   | { type: 'image'; id: number; w: number; h: number; buffer: ArrayBuffer }
   | { type: 'render'; id: number; settings: RenderSettings }
-  | { type: 'probe'; id: number; x: number; y: number }
+  | { type: 'probe'; id: number; x: number; y: number; size: number }
+  | { type: 'extract'; id: number; n: number; mode: ExtractMode }
   | { type: 'palette'; id: number; k: number }
   | { type: 'ai'; id: number; data: Float32Array | null; w: number; h: number };
 
@@ -29,7 +31,10 @@ scope.onmessage = (event: MessageEvent<ProcessRequest>) => {
         break;
       }
       case 'probe':
-        scope.postMessage({ id: m.id, ok: true, result: pipe ? pipe.probe(m.x, m.y) : null });
+        scope.postMessage({ id: m.id, ok: true, result: pipe ? pipe.probe(m.x, m.y, m.size) : null });
+        break;
+      case 'extract':
+        scope.postMessage({ id: m.id, ok: true, result: pipe ? extractColors(pipe.rgba, pipe.w, pipe.h, m.n, m.mode) : [] });
         break;
       case 'palette':
         scope.postMessage({ id: m.id, ok: true, result: pipe ? pipe.palette(m.k) : [] });

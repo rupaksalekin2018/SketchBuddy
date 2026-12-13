@@ -1,3 +1,4 @@
+import type { ExtractMode } from './filters/colorinfo';
 import type { Swatch } from './filters/palette';
 import type { Probe, RenderResult } from './pipeline';
 import type { RenderSettings } from './settings';
@@ -57,8 +58,13 @@ export class Engine {
     this.busy = false;
   }
 
-  probe(x: number, y: number): Promise<Probe | null> {
-    return this.call<Probe | null>({ type: 'probe', x, y });
+  probe(x: number, y: number, size = 3): Promise<Probe | null> {
+    return this.call<Probe | null>({ type: 'probe', x, y, size });
+  }
+
+  /** Key colors of the photo, with a point where each color is. */
+  extract(n: number, mode: ExtractMode): Promise<(Swatch & { x: number; y: number })[]> {
+    return this.call({ type: 'extract', n, mode });
   }
 
   palette(k = 6): Promise<Swatch[]> {

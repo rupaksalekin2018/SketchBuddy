@@ -189,6 +189,45 @@ export const LESSONS: Lesson[] = [
 <p class="tip">Tip: Turn off <b>Show color</b>. Now you see the value of each color shape.</p>`,
   },
   {
+    id: 'temperature',
+    title: 'Warm and cool colors',
+    summary: 'Warm colors are near orange. Cool colors are near blue. Painters use them to show light and shadow.',
+    minutes: 3,
+    body: `
+<p>Every color has a temperature. Reds, oranges and yellows are warm. Blues and blue-greens are cool. Grays are neutral.</p>
+<p>Temperature is relative. A gray next to an orange looks cool. The same gray next to a blue looks warm.</p>
+<h4>Try it</h4>
+<ol class="steps">
+  <li>Open the <b>Color</b> tab.</li>
+  <li>Select <b>Warm and cool</b>.</li>
+  <li>Look at the lights and the shadows. Are the shadows cooler than the lights?</li>
+  <li>Move the <b>Balance</b> slider to see more warm areas or more cool areas.</li>
+</ol>
+<p class="tip">Tip: Warm light usually makes cool shadows. Cool light usually makes warm shadows. This rule makes a painting look real.</p>`,
+  },
+  {
+    id: 'mixing',
+    title: 'Mix paint colors',
+    summary: 'Sketch Buddy tells you which of your paints to mix for a color, and how much of each paint.',
+    minutes: 5,
+    body: `
+<ol class="steps">
+  <li>Open the <b>Color</b> tab. Turn on the eyedropper. Click a color in the photo.</li>
+  <li>Click <b>Mix this color</b>.</li>
+  <li>The first time, open <b>My paints</b>. Tick the paints that you have.</li>
+  <li>Open <b>Match</b>. Read the recipe, for example "8 parts Titanium White, 1 part Yellow Ochre".</li>
+  <li>Open <b>Mixing steps</b>. Mix the paints in that order.</li>
+  <li>Take a photo of your mix. Use <b>Check my mix</b>. Add what the app tells you.</li>
+</ol>
+<h4>Mixing rules</h4>
+<ul>
+  <li>Add dark paint to light paint in very small amounts. Dark paints are strong.</li>
+  <li>Fewer paints give cleaner colors. Try <b>Fewer paints</b> first.</li>
+  <li>Mix the value first. Then change the hue and the temperature.</li>
+</ul>
+<p class="tip">Tip: The recipes are estimates. Real paints differ by brand. Use the recipe as a start, and then trust your eyes.</p>`,
+  },
+  {
     id: 'lines',
     title: 'Lines and edges',
     summary: 'A line shows where one shape ends and the next shape starts.',
@@ -256,6 +295,10 @@ export const LESSONS: Lesson[] = [
   <dt>Unit</dt><dd>A length that you use to measure other lengths. For example, the height of the head.</dd>
   <dt>Exposure</dt><dd>How light or dark the whole photo is.</dd>
   <dt>Contrast</dt><dd>The difference between the light parts and the dark parts.</dd>
+  <dt>Temperature</dt><dd>How warm (near orange) or cool (near blue) a color is.</dd>
+  <dt>Saturation</dt><dd>How strong a color is. A color with no saturation is gray.</dd>
+  <dt>ΔE (delta E)</dt><dd>A number for the difference between 2 colors. Less than 2 is very close.</dd>
+  <dt>Palette</dt><dd>The paints that you have and use.</dd>
 </dl>`,
   },
 ];

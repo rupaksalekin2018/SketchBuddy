@@ -2,6 +2,37 @@
 
 > **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
 
+## 1.3.0 — 13 December 2026
+
+### New
+
+- **Color tab** with 3 views: **Photo**, **Simple colors** and **Warm and cool**.
+- **Simple colors:** 2 methods (**Clusters** and **Poster**), up to 16 colors, simplify, and edges.
+- **Warm and cool:** a map of the warmer and the cooler areas, with a balance and smoothing.
+- **Pick colors:** numbered markers on the image (a color map), a magnifier, and 4 sample sizes.
+- **Find colors automatically:** dominant colors, the range from dark to light, or accent colors.
+- **Color details:** value, hue, saturation, temperature, complement, and HEX, RGB, HSL and LAB codes.
+- **Compare 2 colors:** value, temperature, saturation, hue and color difference (ΔE).
+- **Highlight similar colors**, with a tolerance and 2 styles.
+- **Paint mixing:** recipes from your own paints, simpler recipes, mixing steps, a mixer, a mix check and saved recipes.
+- **Exports:** color map (PNG), color list (CSV), recipe cards (PDF) and recipes (CSV).
+- **Adjust photo:** warmth, saturation, shadows and highlights.
+- **Crop shapes** for common paper and canvas sizes, in portrait or landscape.
+- **Hold: original** button to see the original photo.
+- **Values:** colorize (hue of the photo, or false color), value range, and splits that you drag on the histogram.
+- **Notan:** auto split and invert.
+- **Sketch:** line darkness and invert.
+- **Grid:** cell shape (free, fill or square), subdivisions and line type.
+- **Settings:** color code, value scale (percent, 1 to 10, 1 to 9, Munsell), and settings under exported images.
+- **Learn:** 2 new lessons about warm and cool colors, and paint mixing.
+
+### Changed
+
+- **Simple colors** moved from the **Photo** tab to the new **Color** tab.
+- With the eyedropper on, a drag moves the magnifier. It does not move the image.
+- The tabs show in 2 rows of 4.
+- The **4** key opens the **Sketch** view. The **3** key opens the **Color** view.
+
 ## 1.2.0 — 1 December 2026
 
 ### New

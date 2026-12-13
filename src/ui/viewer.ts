@@ -36,17 +36,44 @@ export interface DrawingOverlay {
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** Lines for the guides, in image pixels. */
-export function guideLines(g: GuideSettings, w: number, h: number): { lines: [number, number, number, number][]; dashed: [number, number, number, number][] } {
-  const lines: [number, number, number, number][] = [];
-  const dashed: [number, number, number, number][] = [];
+/** A picked color, shown as a numbered marker on the image. */
+export interface Marker {
+  x: number;
+  y: number;
+  label: string;
+  color: string;
+  selected: boolean;
+}
+
+type Seg = [number, number, number, number];
+
+/** The number of grid columns for the cell mode. */
+export function gridColumns(g: GuideSettings, w: number, h: number): number {
+  const rows = Math.max(1, g.rows);
+  if (g.cellMode === 'fill') return rows;
+  if (g.cellMode === 'square') return Math.max(1, w / (h / rows));
+  return Math.max(1, g.cols);
+}
+
+/** Lines for the guides, in image pixels. "faint" lines are the subdivisions. */
+export function guideLines(g: GuideSettings, w: number, h: number): { lines: Seg[]; dashed: Seg[]; faint: Seg[] } {
+  const lines: Seg[] = [];
+  const dashed: Seg[] = [];
+  const faint: Seg[] = [];
   if (g.grid) {
     const rows = Math.max(1, g.rows);
-    const cell = h / rows;
-    const cols = g.square ? Math.max(1, Math.round(w / cell)) : Math.max(1, g.cols);
-    const cw = g.square ? cell : w / cols;
-    for (let i = 1; i < rows; i++) lines.push([0, i * cell, w, i * cell]);
-    for (let i = 1; i * cw < w - 0.5; i++) lines.push([i * cw, 0, i * cw, h]);
+    const ch = h / rows;
+    const cols = gridColumns(g, w, h);
+    const cw = g.cellMode === 'square' ? ch : w / cols;
+    const sub = Math.max(1, Math.round(g.subdivisions ?? 1));
+    for (let i = 1; i < rows * sub; i++) {
+      const y = (i * ch) / sub;
+      (i % sub === 0 ? lines : faint).push([0, y, w, y]);
+    }
+    for (let i = 1; (i * cw) / sub < w - 0.5; i++) {
+      const x = (i * cw) / sub;
+      (i % sub === 0 ? lines : faint).push([x, 0, x, h]);
+    }
   }
   if (g.diagonals) {
     lines.push([0, 0, w, h]);
@@ -62,7 +89,7 @@ export function guideLines(g: GuideSettings, w: number, h: number): { lines: [nu
     dashed.push([w / 2, 0, w / 2, h]);
     dashed.push([0, h / 2, w, h / 2]);
   }
-  return { lines, dashed };
+  return { lines, dashed, faint };
 }
 
 export class Viewer {
@@ -74,6 +101,16 @@ export class Viewer {
   private guides = document.createElementNS(SVG, 'svg');
   private cropBox = h('div', { class: 'crop-box', hidden: true });
   private measureSvg = document.createElementNS(SVG, 'svg');
+  private markerSvg = document.createElementNS(SVG, 'svg');
+  private loupe = h('canvas', { class: 'loupe', width: 132, height: 132, 'aria-hidden': 'true', hidden: true });
+  /** Show a magnifier with the eyedropper. */
+  loupeOn = true;
+  /** Magnifier zoom: 2, 3 or 4. */
+  loupeZoom = 3;
+  /** Eyedropper sample size in pixels: 1, 3, 5 or 11. */
+  sampleSize = 3;
+  /** Crop shape (width / height), or null for a free crop. */
+  private cropRatio: number | null = null;
   private measureLabel = h('div', { class: 'measure-label', hidden: true });
   measureLine: Line | null = null;
   unitLine: Line | null = null;
@@ -91,7 +128,7 @@ export class Viewer {
   comparePercent = 0;
   private crop = { x: 0, y: 0, w: 0, h: 0 };
   private pointers = new Map<number, { x: number; y: number }>();
-  private gesture: { kind: 'pan' | 'pinch' | 'measure'; startX: number; startY: number; tx: number; ty: number; dist: number; scale: number; moved: boolean } | null = null;
+  private gesture: { kind: 'pan' | 'pinch' | 'measure' | 'probe'; startX: number; startY: number; tx: number; ty: number; dist: number; scale: number; moved: boolean } | null = null;
 
   onPick: (x: number, y: number, clientX: number, clientY: number) => void = () => {};
   onZoom: (scale: number) => void = () => {};
@@ -108,7 +145,10 @@ export class Viewer {
     this.guides.setAttribute('aria-hidden', 'true');
     this.measureSvg.setAttribute('class', 'measure');
     this.measureSvg.setAttribute('aria-hidden', 'true');
-    this.stage.append(this.canvas, this.drawingCanvas, this.compareCanvas, this.guides, this.measureSvg, this.measureLabel, this.compareHandle, this.cropBox);
+    this.markerSvg.setAttribute('class', 'markers');
+    this.markerSvg.setAttribute('aria-hidden', 'true');
+    this.stage.append(this.canvas, this.drawingCanvas, this.compareCanvas, this.guides, this.markerSvg, this.measureSvg, this.measureLabel, this.compareHandle, this.cropBox);
+    root.append(this.loupe);
     for (const pos of ['nw', 'ne', 'sw', 'se']) this.cropBox.append(h('span', { class: `crop-handle ${pos}`, 'data-pos': pos }));
     root.prepend(this.stage);
     this.drawingCanvas.hidden = true;
@@ -131,6 +171,11 @@ export class Viewer {
     }
     this.stage.style.width = `${w}px`;
     this.stage.style.height = `${h}px`;
+    for (const svg of [this.markerSvg]) {
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      svg.setAttribute('width', String(w));
+      svg.setAttribute('height', String(h));
+    }
     this.measureSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     this.measureSvg.setAttribute('width', String(w));
     this.measureSvg.setAttribute('height', String(h));
@@ -187,9 +232,10 @@ export class Viewer {
   }
 
   setGuides(g: GuideSettings): void {
-    const { lines, dashed } = guideLines(g, this.w, this.h);
+    const { lines, dashed, faint } = guideLines(g, this.w, this.h);
     this.guides.replaceChildren();
-    const add = (l: [number, number, number, number], dash: boolean) => {
+    const style = g.lineStyle === 'dashed' ? '10 6' : g.lineStyle === 'dotted' ? '0.5 6' : '';
+    const add = (l: Seg, dash: boolean, cls = '') => {
       const line = document.createElementNS(SVG, 'line');
       line.setAttribute('x1', String(l[0]));
       line.setAttribute('y1', String(l[1]));
@@ -197,13 +243,25 @@ export class Viewer {
       line.setAttribute('y2', String(l[3]));
       line.setAttribute('vector-effect', 'non-scaling-stroke');
       if (dash) line.setAttribute('stroke-dasharray', '6 5');
+      else if (style) line.setAttribute('stroke-dasharray', style);
+      if (cls) line.setAttribute('class', cls);
       this.guides.append(line);
     };
+    faint.forEach((l) => add(l, false, 'faint'));
     lines.forEach((l) => add(l, false));
     dashed.forEach((l) => add(l, true));
     this.guides.style.stroke = g.color;
     this.guides.style.strokeWidth = `${g.width}px`;
     this.guides.style.opacity = String(g.opacity / 100);
+  }
+
+  /** Moves the image so an image point is in the middle of the view. */
+  centerOn(x: number, y: number): void {
+    const r = this.root.getBoundingClientRect();
+    this.tx = r.width / 2 - x * this.scale;
+    this.ty = r.height / 2 - y * this.scale;
+    this.fitted = false;
+    this.apply();
   }
 
   /** Makes the whole image fit in the view. */
@@ -288,6 +346,67 @@ export class Viewer {
     this.drawMeasure();
   }
 
+  /** Shows numbered markers for the picked colors. */
+  setMarkers(markers: Marker[], numbers: boolean): void {
+    this.markerSvg.replaceChildren();
+    for (const m of markers) {
+      const g = document.createElementNS(SVG, 'g');
+      g.setAttribute('class', `marker${m.selected ? ' selected' : ''}`);
+      g.style.transform = `translate(${m.x}px, ${m.y}px) scale(var(--inv-scale, 1))`;
+      const ring = document.createElementNS(SVG, 'circle');
+      ring.setAttribute('r', m.selected ? '13' : '10');
+      ring.setAttribute('class', 'ring');
+      const dot = document.createElementNS(SVG, 'circle');
+      dot.setAttribute('r', m.selected ? '10' : '7.5');
+      dot.setAttribute('fill', m.color);
+      g.append(ring, dot);
+      if (numbers) {
+        const t = document.createElementNS(SVG, 'text');
+        t.setAttribute('x', '13');
+        t.setAttribute('y', '-11');
+        t.textContent = m.label;
+        g.append(t);
+      }
+      this.markerSvg.append(g);
+    }
+  }
+
+  /** Draws the magnifier near a page point. */
+  private showLoupe(clientX: number, clientY: number, touch: boolean): void {
+    if (!this.loupeOn) return;
+    const p = this.toImage(clientX, clientY);
+    const size = this.loupe.width;
+    const ctx = this.loupe.getContext('2d');
+    if (!ctx) return;
+    const zoom = this.scale * this.loupeZoom;
+    const src = size / zoom;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#777';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(this.canvas, p.x - src / 2, p.y - src / 2, src, src, 0, 0, size, size);
+    // The square shows the area that the eyedropper averages.
+    const box = Math.max(3, this.sampleSize * zoom);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(size / 2 - box / 2, size / 2 - box / 2, box, box);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(size / 2 - box / 2, size / 2 - box / 2, box, box);
+    const r = this.root.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    // On a touch screen, show the magnifier above the finger.
+    const left = Math.max(4, Math.min(r.width - size - 4, x + (touch ? -size / 2 : 18)));
+    const top = Math.max(4, Math.min(r.height - size - 4, y + (touch ? -size - 40 : 18)));
+    this.loupe.style.left = `${left}px`;
+    this.loupe.style.top = `${top}px`;
+    this.loupe.hidden = false;
+  }
+
+  hideLoupe(): void {
+    this.loupe.hidden = true;
+  }
+
   /** Page point to image pixel. */
   toImage(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.root.getBoundingClientRect();
@@ -297,6 +416,7 @@ export class Viewer {
   setTool(tool: Tool): void {
     this.tool = tool;
     this.root.dataset.tool = tool;
+    if (tool !== 'eyedropper') this.hideLoupe();
   }
 
   private bindPointer(): void {
@@ -310,12 +430,23 @@ export class Viewer {
         this.gesture.kind = 'measure';
         this.measureStart = this.toImage(e.clientX, e.clientY);
       }
+      // Eyedropper: a drag moves the magnifier (it does not move the image). Release to pick.
+      if (this.tool === 'eyedropper' && this.pointers.size === 1 && this.gesture) {
+        this.gesture.kind = 'probe';
+        this.showLoupe(e.clientX, e.clientY, e.pointerType !== 'mouse');
+        const p = this.toImage(e.clientX, e.clientY);
+        this.onHover(p.x, p.y);
+      }
+      if (this.pointers.size > 1) this.hideLoupe();
     });
     el.addEventListener('pointermove', (e) => {
       if (!this.pointers.has(e.pointerId)) {
         if (this.tool === 'eyedropper' && e.pointerType === 'mouse' && e.buttons === 0) {
           const p = this.toImage(e.clientX, e.clientY);
-          if (p.x >= 0 && p.y >= 0 && p.x < this.w && p.y < this.h) this.onHover(p.x, p.y);
+          if (p.x >= 0 && p.y >= 0 && p.x < this.w && p.y < this.h) {
+            this.onHover(p.x, p.y);
+            this.showLoupe(e.clientX, e.clientY, false);
+          } else this.hideLoupe();
         }
         return;
       }
@@ -324,6 +455,12 @@ export class Viewer {
       if (!g) return;
       const pts = [...this.pointers.values()];
       const r = el.getBoundingClientRect();
+      if (g.kind === 'probe') {
+        this.showLoupe(e.clientX, e.clientY, e.pointerType !== 'mouse');
+        const p = this.toImage(e.clientX, e.clientY);
+        this.onHover(p.x, p.y);
+        return;
+      }
       if (g.kind === 'measure' && this.measureStart) {
         const p = this.clampToImage(this.toImage(e.clientX, e.clientY));
         this.measureLine = { x1: this.measureStart.x, y1: this.measureStart.y, x2: p.x, y2: p.y };
@@ -363,9 +500,12 @@ export class Viewer {
         this.measureStart = null;
         if (this.measureLine && lineLength(this.measureLine) > 3) this.onMeasure(this.measureLine);
       }
-      if (g && g.kind === 'pan' && !g.moved && e.type === 'pointerup' && this.tool === 'eyedropper') {
-        const p = this.toImage(e.clientX, e.clientY);
-        this.onPick(p.x, p.y, e.clientX, e.clientY);
+      if (g && g.kind === 'probe') {
+        if (e.pointerType !== 'mouse') this.hideLoupe();
+        if (e.type === 'pointerup') {
+          const p = this.toImage(e.clientX, e.clientY);
+          this.onPick(p.x, p.y, e.clientX, e.clientY);
+        }
       }
       // Double-tap on a touch screen fits the image (a mouse uses the dblclick event).
       if (g && g.kind === 'pan' && !g.moved && e.type === 'pointerup' && e.pointerType === 'touch' && this.pointers.size === 0) {
@@ -381,6 +521,9 @@ export class Viewer {
       this.startGesture();
     };
     el.addEventListener('pointerup', end);
+    el.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && !this.pointers.size) this.hideLoupe();
+    });
     el.addEventListener('pointercancel', end);
     el.addEventListener(
       'wheel',
@@ -450,12 +593,25 @@ export class Viewer {
 
   // ---- Crop ----
 
-  startCrop(): void {
-    const m = Math.round(Math.min(this.w, this.h) * 0.08);
-    this.crop = { x: m, y: m, w: this.w - 2 * m, h: this.h - 2 * m };
+  /** Starts a crop. ratio is width / height (for example 0.8 for 8 × 10 in portrait), or null for a free crop. */
+  startCrop(ratio: number | null = null): void {
+    this.setCropRatio(ratio);
     this.cropBox.hidden = false;
-    this.layoutCrop();
     this.setTool('crop');
+  }
+
+  /** Changes the crop shape. The box becomes the largest box of that shape, in the center. */
+  setCropRatio(ratio: number | null): void {
+    this.cropRatio = ratio && ratio > 0 ? ratio : null;
+    const m = 0.84;
+    let w = this.w * m;
+    let h = this.h * m;
+    if (this.cropRatio) {
+      if (w / h > this.cropRatio) w = h * this.cropRatio;
+      else h = w / this.cropRatio;
+    }
+    this.crop = { x: (this.w - w) / 2, y: (this.h - h) / 2, w, h };
+    this.layoutCrop();
   }
 
   endCrop(): { x: number; y: number; w: number; h: number } | null {
@@ -502,6 +658,23 @@ export class Viewer {
         if (start.pos.includes('e')) x1 = Math.min(this.w, Math.max(x0 + min, x1 + dx));
         if (start.pos.includes('n')) y0 = Math.max(0, Math.min(y1 - min, y0 + dy));
         if (start.pos.includes('s')) y1 = Math.min(this.h, Math.max(y0 + min, y1 + dy));
+        if (this.cropRatio) {
+          // Keep the shape: the width sets the height. The opposite corner stays in place.
+          const ratio = this.cropRatio;
+          let w = x1 - x0;
+          let hh = w / ratio;
+          const maxH = start.pos.includes('n') ? c.y + c.h : this.h - c.y;
+          if (hh > maxH) {
+            hh = maxH;
+            w = hh * ratio;
+          }
+          if (start.pos.includes('w')) x0 = x1 - w;
+          else x1 = x0 + w;
+          if (start.pos.includes('n')) y0 = c.y + c.h - hh;
+          else y1 = c.y + hh;
+          if (start.pos.includes('n')) y1 = c.y + c.h;
+          else y0 = c.y;
+        }
         Object.assign(c, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
       }
       this.crop = c;

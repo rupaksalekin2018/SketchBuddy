@@ -83,7 +83,7 @@ export const TUTORIAL: TutorialStep[] = [
     minutes: 5,
     goal: 'Get your materials and open the photo.',
     app: 'The app shows the photo in color.',
-    setup: { render: { view: 'photo', color: true, squint: 0, outlines: false, simpleColors: false } },
+    setup: { render: { view: 'photo', color: true, squint: 0, outlines: false } },
     steps: [
       'Put your paper on a flat table. Use good light from one side.',
       'Put the screen or the printed photo next to your paper.',
@@ -139,7 +139,7 @@ export const TUTORIAL: TutorialStep[] = [
     app: 'Blue outlines show the big shapes on the real photo. A 3 × 3 grid shows on the image.',
     setup: {
       render: { view: 'photo', color: true, outlines: true, outlineColor: 'blue', levels: 2, notan: false, simplify: 80, squint: 20 },
-      guides: { grid: true, rows: 3, cols: 3, square: false },
+      guides: { grid: true, rows: 3, cols: 3, cellMode: 'free', subdivisions: 1 },
     },
     steps: [
       'Click **Set up this step**. Blue lines show the big shapes. A grid shows on the image.',
@@ -263,7 +263,7 @@ export const TUTORIAL: TutorialStep[] = [
     minutes: 5,
     goal: 'Find the biggest differences between your drawing and the photo.',
     app: 'The image shows the photo in gray, with a blur like squinting.',
-    setup: { render: { view: 'photo', color: false, squint: 40, outlines: false, simpleColors: false } },
+    setup: { render: { view: 'photo', color: false, squint: 40, outlines: false } },
     steps: [
       'Click **Set up this step**. The image is gray and blurred.',
       'Step back 2 meters from your drawing. Or squint your eyes.',

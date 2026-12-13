@@ -1,6 +1,8 @@
 import { adjustImage } from './filters/adjust';
 import { blurRgba, gaussianBlur, maxFilter } from './filters/blur';
-import { colorGroups } from './filters/colorgroups';
+import { colorGroups, posterGroups } from './filters/colorgroups';
+import { lightnessToY, linearToSrgb, rgbToLab, srgbToLinear } from './filters/color';
+import { temperatureColors, warmthMap } from './filters/temperature';
 import { lightnessMap, lightnessToGray } from './filters/color';
 import { dogInk, finishInk, inkFromDrawing, sizeScale } from './filters/lines';
 import { mainColors, type Swatch } from './filters/palette';
@@ -28,8 +30,12 @@ export interface RenderResult {
   values: ValuesInfo;
   /** True if the AI mode is selected but there is no AI drawing yet. */
   needsAi: boolean;
-  /** Photo view with simple colors: the color groups. */
+  /** Color view with simple colors: the color groups, with their area. */
   colors: Swatch[] | null;
+  /** Color view, warm and cool map: the part of the image that is warm and cool. */
+  temperature: { warm: number; cool: number; middle: number } | null;
+  /** Part of the image that matches the highlight color (0–1), or null if the highlight is off. */
+  matchShare: number | null;
 }
 
 export interface Probe {
@@ -46,6 +52,33 @@ const PAPER: Record<Paper, [number, number, number]> = {
 };
 
 const HIGHLIGHT: [number, number, number] = [47, 129, 247];
+const GOLD: [number, number, number] = [255, 196, 0];
+/** False colors for the tones, from dark to light. Each tone gets a clearly different color. */
+const FALSE_COLORS: [number, number, number][] = [
+  [40, 20, 90],
+  [60, 60, 190],
+  [30, 130, 220],
+  [20, 175, 175],
+  [40, 180, 90],
+  [150, 205, 50],
+  [245, 210, 40],
+  [245, 140, 30],
+  [225, 60, 50],
+  [250, 245, 235],
+];
+
+/** True if the custom splits fit n tones: n − 1 values, in order, between 0 and 1. */
+export function customCutsValid(cuts: number[] | undefined, n: number): cuts is number[] {
+  if (!cuts || cuts.length !== n - 1) return false;
+  for (let i = 0; i < cuts.length; i++) {
+    if (!(cuts[i] > 0 && cuts[i] < 1)) return false;
+    if (i > 0 && cuts[i] <= cuts[i - 1]) return false;
+  }
+  return true;
+}
+
+const LIN_TO_BYTE = new Uint8Array(4097);
+for (let i = 0; i <= 4096; i++) LIN_TO_BYTE[i] = linearToSrgb(i / 4096);
 const OUTLINE: Record<OutlineColor, [number, number, number]> = {
   red: [229, 40, 48],
   black: [0, 0, 0],
@@ -83,7 +116,7 @@ export class Pipeline {
   lightness: Float32Array;
   private readonly baseRgba: Uint8ClampedArray;
   private readonly baseLightness: Float32Array;
-  private adjustKey = '0:0:false';
+  private adjustKey = '0:0:false:0:0:0:0';
   private ai: Float32Array | null = null;
   private memo = new Memo();
   private lastBands: Uint8Array | null = null;
@@ -97,9 +130,17 @@ export class Pipeline {
 
   /** Applies exposure, contrast and auto levels. The cache is cleared when they change. */
   private adjust(s: RenderSettings): void {
-    const key = `${s.exposure}:${s.contrast}:${s.autoLevels}`;
+    const key = `${s.exposure}:${s.contrast}:${s.autoLevels}:${s.warmth}:${s.saturation}:${s.shadows}:${s.highlights}`;
     if (key === this.adjustKey) return;
-    const out = adjustImage(this.baseRgba, this.baseLightness, { exposure: s.exposure, contrast: s.contrast, auto: s.autoLevels });
+    const out = adjustImage(this.baseRgba, this.baseLightness, {
+      exposure: s.exposure,
+      contrast: s.contrast,
+      auto: s.autoLevels,
+      warmth: s.warmth,
+      saturation: s.saturation,
+      shadows: s.shadows,
+      highlights: s.highlights,
+    });
     this.rgba = out.rgba;
     this.lightness = out.l;
     this.adjustKey = key;
@@ -132,9 +173,11 @@ export class Pipeline {
     const base = this.blurred(sq);
     const work = pre > 0.3 ? this.blurred(Math.sqrt(sq * sq + pre * pre)) : base;
     const n = s.notan ? 2 : Math.max(2, Math.min(10, Math.round(s.levels)));
-    const key = `B:${sq.toFixed(2)}:${pre.toFixed(2)}:${n}:${s.notan ? 'N' + s.split : s.method}:${s.simplify}`;
+    const custom = s.method === 'custom' && customCutsValid(s.customCuts, n) ? s.customCuts : null;
+    const method = s.method === 'custom' ? (custom ? 'custom' : 'smart') : s.method;
+    const key = `B:${sq.toFixed(2)}:${pre.toFixed(2)}:${n}:${s.notan ? 'N' + s.split : method + (custom ? custom.join(',') : '')}:${s.simplify}`;
     const bands = this.memo.get(key, () => {
-      const cuts = s.notan ? [Math.max(0.01, Math.min(0.99, s.split / 100))] : thresholds(histogram(work), n, s.method);
+      const cuts = s.notan ? [Math.max(0.01, Math.min(0.99, s.split / 100))] : custom ? custom.slice() : thresholds(histogram(work), n, method);
       let b = quantize(work, cuts);
       const minArea = Math.round(Math.pow(s.simplify / 100, 2) * this.w * this.h * 0.003);
       if (minArea >= 2) b = removeSmallRegions(b, this.w, this.h, minArea, n);
@@ -155,34 +198,21 @@ export class Pipeline {
     this.adjust(s);
     const values = this.bands(s);
     this.lastBands = values.bands;
-    const result: RenderResult = { w, h, rgba: new Uint8ClampedArray(w * h * 4), hist: values.hist, values: values.info, needsAi: false, colors: null };
+    const result: RenderResult = {
+      w,
+      h,
+      rgba: new Uint8ClampedArray(w * h * 4),
+      hist: values.hist,
+      values: values.info,
+      needsAi: false,
+      colors: null,
+      temperature: null,
+      matchShare: null,
+    };
     const out = result.rgba;
 
     if (s.view === 'photo') {
       const sq = this.squintSigma(s.squint);
-      if (s.simpleColors) {
-        const k = Math.max(2, Math.min(12, Math.round(s.colorCount)));
-        const groups = this.memo.get(`CG:${k}:${sq.toFixed(2)}:${s.simplify}`, () => {
-          const src = this.memo.get(`RGB:${sq.toFixed(2)}`, () => blurRgba(this.rgba, w, h, sq));
-          const minArea = Math.round(Math.pow(s.simplify / 100, 2) * w * h * 0.003);
-          return colorGroups(src, w, h, k, minArea);
-        });
-        const grays = groups.swatches.map((c) => lightnessToGray(c.lightness));
-        for (let i = 0, j = 0; i < groups.map.length; i++, j += 4) {
-          const c = groups.swatches[groups.map[i]];
-          if (s.color) {
-            out[j] = c.r;
-            out[j + 1] = c.g;
-            out[j + 2] = c.b;
-          } else {
-            out[j] = out[j + 1] = out[j + 2] = grays[groups.map[i]];
-          }
-          out[j + 3] = 255;
-        }
-        result.colors = groups.swatches;
-        if (s.outlines) this.drawOutlines(out, groups.map, s.outlineColor);
-        return result;
-      }
       if (s.color) {
         const src = this.memo.get(`RGB:${sq.toFixed(2)}`, () => blurRgba(this.rgba, w, h, sq));
         out.set(src);
@@ -195,27 +225,98 @@ export class Pipeline {
           out[j + 3] = 255;
         }
       }
+      if (s.matchColor) result.matchShare = this.drawMatch(out, s, null);
       // Outlines on the real photo: the tone shapes of the Values view.
       if (s.outlines) this.drawOutlines(out, values.bands, s.outlineColor);
       return result;
     }
 
+    if (s.view === 'color') {
+      const sq = this.squintSigma(s.squint);
+      const src = this.memo.get(`RGB:${sq.toFixed(2)}`, () => blurRgba(this.rgba, w, h, sq));
+      if (s.colorMode === 'simplify') {
+        const k = Math.max(2, Math.min(16, Math.round(s.colorCount)));
+        const amount = Math.max(0, Math.min(100, s.colorSimplify)) / 100;
+        const groups = this.memo.get(`CG:${s.simplifyMethod}:${k}:${sq.toFixed(2)}:${s.colorSimplify}`, () => {
+          // Smooth first, so the shapes are clean. Then remove small spots.
+          const pre = amount * Math.max(w, h) * 0.004;
+          const smooth = pre > 0.3 ? blurRgba(src, w, h, pre) : src;
+          const minArea = Math.round(amount * amount * w * h * 0.003);
+          return s.simplifyMethod === 'poster' ? posterGroups(smooth, w, h, 2 + Math.round(((k - 2) / 14) * 3), minArea) : colorGroups(smooth, w, h, k, minArea);
+        });
+        const map = groups.map;
+        if (s.colorEdges === 'only') {
+          out.fill(255);
+        } else {
+          for (let i = 0, j = 0; i < map.length; i++, j += 4) {
+            const c = groups.swatches[map[i]];
+            out[j] = c.r;
+            out[j + 1] = c.g;
+            out[j + 2] = c.b;
+            out[j + 3] = 255;
+          }
+        }
+        result.colors = groups.swatches.filter((c) => c.share > 0).sort((a, b) => b.share - a.share);
+        if (s.matchColor && s.colorEdges !== 'only') result.matchShare = this.drawMatch(out, s, 'flat');
+        if (s.colorEdges !== 'off') this.drawOutlines(out, map, s.colorEdges === 'only' ? 'black' : s.outlineColor);
+        return result;
+      }
+      if (s.colorMode === 'temperature') {
+        const smooth = (Math.max(0, Math.min(100, s.colorSimplify)) / 100) * Math.max(w, h) * 0.006;
+        const warmth = this.memo.get(`W:${sq.toFixed(2)}:${smooth.toFixed(1)}`, () => gaussianBlur(warmthMap(src, w * h), w, h, smooth));
+        result.temperature = temperatureColors(warmth, s.tempBalance, out);
+        return result;
+      }
+      out.set(src);
+      for (let i = 3; i < out.length; i += 4) out[i] = 255;
+      if (s.matchColor) result.matchShare = this.drawMatch(out, s, src);
+      return result;
+    }
+
     if (s.view === 'values') {
-      const grays = values.info.display.map((v) => lightnessToGray(v));
+      const n = values.info.n;
+      let display = values.info.display;
+      if (s.notan && s.notanInvert) display = display.slice().reverse();
+      const grays = display.map((v) => lightnessToGray(v));
+      const tones = display.map((v) => lightnessToY(v));
+      const falseColors = display.map((_, k) => FALSE_COLORS[Math.round((n === 1 ? 0 : k / (n - 1)) * (FALSE_COLORS.length - 1))]);
       const b = values.bands;
-      const hl = s.highlight >= 0 && s.highlight < values.info.n ? s.highlight : -1;
+      const src = this.rgba;
+      const hl = s.highlight >= 0 && s.highlight < n ? s.highlight : -1;
       for (let i = 0, j = 0; i < b.length; i++, j += 4) {
         const g = grays[b[i]];
         let r = g;
         let gg = g;
         let bb = g;
+        if (s.colorize === 'false') {
+          [r, gg, bb] = falseColors[b[i]];
+        } else if (s.colorize === 'hue') {
+          // Keep the hue of the photo, at the value of the tone.
+          const lr = srgbToLinear(src[j]);
+          const lg = srgbToLinear(src[j + 1]);
+          const lb = srgbToLinear(src[j + 2]);
+          const y = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+          const target = tones[b[i]];
+          if (y > 1e-4) {
+            const k = target / y;
+            const m = Math.max(lr, lg, lb) * k;
+            // If a channel goes above white, mix toward gray so the value stays correct.
+            const t = m > 1 ? Math.min(1, (m - 1) / Math.max(1e-4, m - target)) : 0;
+            const ch = (c: number) => LIN_TO_BYTE[Math.round(Math.max(0, Math.min(1, c * k + (target - c * k) * t)) * 4096)];
+            r = ch(lr);
+            gg = ch(lg);
+            bb = ch(lb);
+          }
+        }
         if (hl >= 0) {
           if (b[i] === hl) {
-            r = Math.round(g * 0.3 + HIGHLIGHT[0] * 0.7);
-            gg = Math.round(g * 0.3 + HIGHLIGHT[1] * 0.7);
-            bb = Math.round(g * 0.3 + HIGHLIGHT[2] * 0.7);
+            r = Math.round(r * 0.3 + HIGHLIGHT[0] * 0.7);
+            gg = Math.round(gg * 0.3 + HIGHLIGHT[1] * 0.7);
+            bb = Math.round(bb * 0.3 + HIGHLIGHT[2] * 0.7);
           } else if (s.dimOthers) {
-            r = gg = bb = Math.round(g * 0.35 + 128 * 0.65);
+            r = Math.round(r * 0.35 + 128 * 0.65);
+            gg = Math.round(gg * 0.35 + 128 * 0.65);
+            bb = Math.round(bb * 0.35 + 128 * 0.65);
           }
         }
         out[j] = r;
@@ -228,7 +329,7 @@ export class Pipeline {
     }
 
     // Sketch view
-    const value = this.sketchValue(s);
+    let value = this.sketchValue(s);
     if (!value) {
       result.needsAi = true;
       const l = this.lightness;
@@ -238,6 +339,14 @@ export class Pipeline {
         out[j + 3] = 255;
       }
       return result;
+    }
+    if (s.lineDarkness < 100 && s.sketchMode !== 'shading' && s.sketchMode !== 'shapes') {
+      // Lighter lines: move the dark parts toward the paper.
+      // Copy first: the cache keeps the original lines.
+      const d = Math.max(0.1, s.lineDarkness / 100);
+      const lighter = new Float32Array(value.length);
+      for (let i = 0; i < value.length; i++) lighter[i] = 1 - (1 - value[i]) * d;
+      value = lighter;
     }
     const paper = PAPER[s.paper];
     const chalk = s.paper === 'toned' && (s.sketchMode === 'shading' || s.sketchMode === 'linesValues');
@@ -258,7 +367,70 @@ export class Pipeline {
       out[j + 2] = bb;
       out[j + 3] = 255;
     }
+    if (s.sketchInvert) for (let j = 0; j < out.length; j += 4) {
+      out[j] = 255 - out[j];
+      out[j + 1] = 255 - out[j + 1];
+      out[j + 2] = 255 - out[j + 2];
+    }
     return result;
+  }
+
+  /**
+   * Highlights all pixels close to the match color.
+   * "flat": the image has few colors (simple colors), so the app checks each color one time.
+   * A source image: the app checks the color of each pixel of the source.
+   * Returns the part of the image that matches.
+   */
+  private drawMatch(out: Uint8ClampedArray, s: RenderSettings, source: Uint8ClampedArray | 'flat' | null): number {
+    const { w, h } = this;
+    const n = w * h;
+    const c = s.matchColor!;
+    const t = rgbToLab(c[0], c[1], c[2]);
+    const tol2 = Math.max(1, s.matchTolerance) ** 2;
+    const mask = new Uint8Array(n);
+    const cache = new Map<number, number>();
+    const data = source === 'flat' ? out : source ?? this.rgba;
+    let count = 0;
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const key = (data[j] << 16) | (data[j + 1] << 8) | data[j + 2];
+      let m = cache.get(key);
+      if (m === undefined) {
+        const lab = rgbToLab(data[j], data[j + 1], data[j + 2]);
+        m = (lab[0] - t[0]) ** 2 + (lab[1] - t[1]) ** 2 + (lab[2] - t[2]) ** 2 <= tol2 ? 1 : 0;
+        if (cache.size < 300000) cache.set(key, m);
+      }
+      mask[i] = m;
+      count += m;
+    }
+    if (s.matchStyle === 'outline') {
+      let edges: Float32Array = new Float32Array(n);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const p = y * w + x;
+          if ((x < w - 1 && mask[p] !== mask[p + 1]) || (y < h - 1 && mask[p] !== mask[p + w])) edges[p] = 1;
+        }
+      edges = maxFilter(edges, w, h, Math.max(1, Math.round(sizeScale(w, h) * 1.2)));
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        if (edges[i] > 0) {
+          out[j] = GOLD[0];
+          out[j + 1] = GOLD[1];
+          out[j + 2] = GOLD[2];
+        }
+      }
+    } else {
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        if (mask[i]) {
+          out[j] = Math.round(out[j] * 0.45 + GOLD[0] * 0.55);
+          out[j + 1] = Math.round(out[j + 1] * 0.45 + GOLD[1] * 0.55);
+          out[j + 2] = Math.round(out[j + 2] * 0.45 + GOLD[2] * 0.55);
+        } else {
+          // Other areas become gray and darker, so the match stands out.
+          const g = Math.round((0.299 * out[j] + 0.587 * out[j + 1] + 0.114 * out[j + 2]) * 0.55 + 35);
+          out[j] = out[j + 1] = out[j + 2] = g;
+        }
+      }
+    }
+    return count / n;
   }
 
   private drawOutlines(out: Uint8ClampedArray, bands: Uint8Array, color: OutlineColor): void {
@@ -365,19 +537,20 @@ export class Pipeline {
     return mainColors(this.rgba, this.w, this.h, k);
   }
 
-  /** The value at one pixel. */
-  probe(x: number, y: number): Probe | null {
+  /** The value and the color at one point. size is the side of the square to average: 1, 3, 5 or 11 pixels. */
+  probe(x: number, y: number, size = 3): Probe | null {
     const xi = Math.floor(x);
     const yi = Math.floor(y);
     if (xi < 0 || yi < 0 || xi >= this.w || yi >= this.h) return null;
-    // Average a small area (3 × 3), like a real eyedropper.
+    const half = Math.max(0, Math.floor(Math.max(1, size) / 2));
+    // Average a small area, like a real eyedropper.
     let sum = 0;
     let count = 0;
     let r = 0;
     let g = 0;
     let b = 0;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -half; dy <= half; dy++) {
+      for (let dx = -half; dx <= half; dx++) {
         const xx = xi + dx;
         const yy = yi + dy;
         if (xx < 0 || yy < 0 || xx >= this.w || yy >= this.h) continue;

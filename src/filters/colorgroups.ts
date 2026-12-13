@@ -1,4 +1,4 @@
-import { rgbLightness, rgbToLab } from './color';
+import { rgbLightness, rgbToLab, toHex } from './color';
 import { mainColors, type Swatch } from './palette';
 import { removeSmallRegions } from './regions';
 
@@ -35,4 +35,35 @@ export function colorGroups(rgba: Uint8ClampedArray, w: number, h: number, k: nu
   for (let i = 0; i < map.length; i++) counts[map[i]]++;
   const out = swatches.map((s, i) => ({ ...s, share: counts[i] / map.length, lightness: rgbLightness(s.r, s.g, s.b) }));
   return { map, swatches: out };
+}
+
+/**
+ * Poster colors: each color channel gets only a few levels (2 to 5).
+ * The result looks like a poster with flat color shapes.
+ */
+export function posterGroups(rgba: Uint8ClampedArray, w: number, h: number, levels: number, minArea: number): { map: Uint8Array; swatches: Swatch[] } {
+  const L = Math.max(2, Math.min(5, Math.round(levels)));
+  const q = (v: number) => Math.min(L - 1, Math.floor((v / 256) * L));
+  let map: Uint8Array = new Uint8Array(w * h);
+  for (let i = 0, j = 0; i < map.length; i++, j += 4) map[i] = (q(rgba[j]) * L + q(rgba[j + 1])) * L + q(rgba[j + 2]);
+  const groups = L * L * L;
+  if (minArea >= 2) map = removeSmallRegions(map, w, h, minArea, groups);
+  // The color of each group is the average color of its pixels.
+  const sums = new Float64Array(groups * 4);
+  for (let i = 0, j = 0; i < map.length; i++, j += 4) {
+    const g = map[i] * 4;
+    sums[g] += rgba[j];
+    sums[g + 1] += rgba[j + 1];
+    sums[g + 2] += rgba[j + 2];
+    sums[g + 3]++;
+  }
+  const swatches: Swatch[] = [];
+  for (let g = 0; g < groups; g++) {
+    const c = sums[g * 4 + 3];
+    const r = c ? Math.round(sums[g * 4] / c) : 0;
+    const gg = c ? Math.round(sums[g * 4 + 1] / c) : 0;
+    const b = c ? Math.round(sums[g * 4 + 2] / c) : 0;
+    swatches.push({ hex: toHex(r, gg, b), r, g: gg, b, lightness: rgbLightness(r, gg, b), share: c / map.length });
+  }
+  return { map, swatches };
 }

@@ -4,7 +4,8 @@
  * Band 0 is the darkest. Band N-1 is the lightest.
  */
 
-export type GroupMethod = 'smart' | 'even' | 'balanced';
+/** "custom" uses splits that the user sets. Without them, it acts like "smart". */
+export type GroupMethod = 'smart' | 'even' | 'balanced' | 'custom';
 
 export const HIST_BINS = 256;
 

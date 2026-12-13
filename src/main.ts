@@ -3,7 +3,9 @@ import { LESSONS } from './content/learn';
 import { boldHtml, MATERIALS, MISTAKES, TUTORIAL, TUTORIAL_SUMMARY, TUTORIAL_TITLE, type TutorialStep } from './content/tutorial';
 import { AiEngine, Engine } from './engine';
 import { composeView, downloadPng, downloadPrintSheet } from './export';
-import { lightnessToGray, valuePercent } from './filters/color';
+import { createColorUi, DEFAULT_COLOR_PREFS, type ColorPrefs, type PickedColor } from './color-ui';
+import { lightnessToGray } from './filters/color';
+import { formatValue, VALUE_SCALE_NAMES, type ColorCode, type Rgb, type ValueScale } from './filters/colorinfo';
 import type { Swatch } from './filters/palette';
 import {
   aiInput,
@@ -40,7 +42,7 @@ import { lineAngle, lineLength, Viewer, type DrawingOverlay, type Line } from '.
 
 // ---------- State ----------
 
-type TabId = 'photo' | 'values' | 'sketch' | 'guides' | 'practice' | 'save';
+type TabId = 'photo' | 'values' | 'color' | 'sketch' | 'guides' | 'practice' | 'save';
 
 interface Prefs {
   render: RenderSettings;
@@ -62,6 +64,10 @@ interface Prefs {
   tutorialStep: number;
   /** Ticked items of "Check your drawing", for each tutorial step. */
   tutorialChecks: Record<string, boolean[]>;
+  /** Color tab settings, paint palette and saved recipes. */
+  color: ColorPrefs;
+  /** Add a line with the settings at the bottom of exported images. */
+  exportDetails: boolean;
 }
 
 const DEFAULT_PREFS: Prefs = {
@@ -79,10 +85,16 @@ const DEFAULT_PREFS: Prefs = {
   welcomed: false,
   tutorialStep: -1,
   tutorialChecks: {},
+  color: DEFAULT_COLOR_PREFS,
+  exportDetails: true,
 };
 
 const prefs: Prefs = loadPrefs(structuredClone(DEFAULT_PREFS));
 prefs.render.highlight = -1;
+prefs.render.matchColor = null;
+
+/** A value (lightness 0–1) on the value scale that the user selected. */
+const fmtValue = (l: number) => formatValue(l, prefs.color.valueScale);
 
 let original: HTMLCanvasElement | null = null;
 let working: HTMLCanvasElement | null = null;
@@ -126,7 +138,7 @@ const engine = new Engine(
     viewer.showResult(result.rgba, result.w, result.h);
     updateValueViews();
     updateAiNote();
-    updateColorGroups();
+    colorUi.onRender(result);
   },
   (message) => {
     busy.hidden = true;
@@ -217,11 +229,13 @@ async function useOriginal(canvas: HTMLCanvasElement, name: string): Promise<voi
   photoName = name;
   edits = structuredClone(NO_EDITS);
   setRender({ highlight: -1 }, false);
+  colorUi.reset();
   await rebuild(true);
   say(`Opened: ${name}`);
 }
 
-async function rebuild(refit: boolean): Promise<void> {
+async function rebuild(refit: boolean, geometryChanged = false): Promise<void> {
+  if (geometryChanged) colorUi.imageChanged();
   if (!original) return;
   working = makeWorking(original, edits);
   imageVersion++;
@@ -330,6 +344,7 @@ const viewSwitch = segmented<View>(
   [
     { value: 'photo', label: 'Photo', hint: 'The photo (key 1)' },
     { value: 'values', label: 'Values', hint: 'Tone groups (key 2)' },
+    { value: 'color', label: 'Color', hint: 'Colors, warm and cool (key 4)' },
     { value: 'sketch', label: 'Sketch', hint: 'Drawing guide (key 3)' },
   ],
   prefs.render.view,
@@ -355,8 +370,12 @@ function setEyedropper(on: boolean): void {
   if (on) setMeasure(false);
   viewer.setTool(on ? 'eyedropper' : 'move');
   eyedropperBtn.setAttribute('aria-pressed', String(on));
-  if (on) say('Eyedropper is on. Click the image to read a value.');
-  else probeEl.hidden = true;
+  if (on) say('Eyedropper is on. Click the image, or drag on it and release, to read a value.');
+  else {
+    probeEl.hidden = true;
+    $('#status-value').textContent = '';
+  }
+  colorUi.eyedropperChanged();
 }
 eyedropperBtn.setAttribute('aria-pressed', 'false');
 
@@ -470,10 +489,10 @@ viewer.onHover = (x, y) => {
     while (hoverNext) {
       const p = hoverNext;
       hoverNext = null;
-      const probe = await engine.probe(p.x, p.y);
+      const probe = await engine.probe(p.x, p.y, prefs.color.sampleSize);
       if (probe && viewer.tool === 'eyedropper') {
         const n = last?.values.n ?? 0;
-        $('#status-value').textContent = `Value ${valuePercent(probe.lightness)}%${n && probe.band >= 0 ? ` · Tone ${probe.band + 1} of ${n}` : ''}`;
+        $('#status-value').textContent = `Value ${fmtValue(probe.lightness)}${n && probe.band >= 0 ? ` · Tone ${probe.band + 1} of ${n}` : ''}`;
       }
     }
     hoverBusy = false;
@@ -489,14 +508,14 @@ async function flip(axis: 'h' | 'v'): Promise<void> {
   if (!original) return;
   if (axis === 'h') edits = { ...edits, flipH: !edits.flipH, crop: flipCropH(edits.crop) };
   else edits = { ...edits, flipV: !edits.flipV, crop: flipCropV(edits.crop) };
-  await rebuild(false);
+  await rebuild(false, true);
   say(axis === 'h' ? 'Flipped left to right.' : 'Flipped top to bottom.');
 }
 
 async function rotate(): Promise<void> {
   if (!original) return;
   edits = rotateEdits(edits);
-  await rebuild(true);
+  await rebuild(true, true);
   say('Rotated 90°.');
 }
 
@@ -507,8 +526,34 @@ function fitAboveBar(bar: HTMLElement | null): void {
   viewer.bottomInset = bar ? bar.offsetHeight + 24 : 0;
   viewer.fit();
 }
+/** Crop shapes. The value is width / height in portrait. */
+const CROP_SHAPES: [string, number][] = [
+  ['Free', 0],
+  ['Square (1:1)', 1],
+  ['8 × 10 in (4:5)', 0.8],
+  ['9 × 12 in (3:4)', 0.75],
+  ['11 × 14 in', 11 / 14],
+  ['12 × 16 in (3:4)', 0.75],
+  ['16 × 20 in (4:5)', 0.8],
+  ['18 × 24 in (3:4)', 0.75],
+  ['2:3 (photo)', 2 / 3],
+  ['A4, A3, A5 paper', 1 / Math.SQRT2],
+  ['30 × 40 cm (3:4)', 0.75],
+  ['50 × 70 cm', 5 / 7],
+];
+const cropShape = h('select', { 'aria-label': 'Crop shape' }, ...CROP_SHAPES.map(([name], i) => h('option', { value: String(i) }, name)));
+const cropTurn = h('select', { 'aria-label': 'Orientation' }, h('option', { value: 'portrait' }, 'Portrait'), h('option', { value: 'landscape' }, 'Landscape'));
+function cropRatio(): number | null {
+  const r = CROP_SHAPES[Number(cropShape.value)][1];
+  if (!r) return null;
+  return cropTurn.value === 'landscape' ? 1 / r : r;
+}
+cropShape.addEventListener('change', () => viewer.setCropRatio(cropRatio()));
+cropTurn.addEventListener('change', () => viewer.setCropRatio(cropRatio()));
 cropBar.append(
   h('span', {}, 'Drag the box or its corners.'),
+  cropShape,
+  cropTurn,
   button('Apply crop', () => void applyCrop(), { icon: icons.check, cls: 'primary small' }),
   button('Cancel', () => cancelCrop(), { icon: icons.close, cls: 'small' }),
 );
@@ -517,7 +562,7 @@ function startCrop(): void {
   setEyedropper(false);
   cropBar.hidden = false;
   fitAboveBar(cropBar);
-  viewer.startCrop();
+  viewer.startCrop(cropRatio());
 }
 async function applyCrop(): Promise<void> {
   const c = viewer.endCrop();
@@ -525,7 +570,7 @@ async function applyCrop(): Promise<void> {
   fitAboveBar(null);
   if (!c) return;
   edits = { ...edits, crop: combineCrop(edits.crop, c) };
-  await rebuild(true);
+  await rebuild(true, true);
   say('Cropped. Use "Reset photo" in the Photo tab to undo.');
 }
 function cancelCrop(): void {
@@ -535,7 +580,7 @@ function cancelCrop(): void {
 }
 async function resetPhoto(): Promise<void> {
   edits = structuredClone(NO_EDITS);
-  await rebuild(true);
+  await rebuild(true, true);
   say('Photo reset. Crop, rotate and flip are removed.');
 }
 
@@ -543,7 +588,7 @@ async function resetPhoto(): Promise<void> {
 
 const probeEl = $('#probe');
 viewer.onPick = async (x, y, cx, cy) => {
-  const p = await engine.probe(x, y);
+  const p = await engine.probe(x, y, prefs.color.sampleSize);
   if (!p) {
     probeEl.hidden = true;
     return;
@@ -553,13 +598,14 @@ viewer.onPick = async (x, y, cx, cy) => {
   probeEl.replaceChildren(
     h('span', { class: 'chip', style: `background: rgb(${p.r},${p.g},${p.b})`, title: 'Color' }),
     h('span', { class: 'chip', style: `background: rgb(${gray},${gray},${gray})`, title: 'Value' }),
-    h('span', {}, h('b', {}, `Value ${valuePercent(p.lightness)}%`), n && p.band >= 0 ? h('small', {}, ` · Tone ${p.band + 1} of ${n}`) : null),
+    h('span', {}, h('b', {}, `Value ${fmtValue(p.lightness)}`), n && p.band >= 0 ? h('small', {}, ` · Tone ${p.band + 1} of ${n}`) : null),
   );
   const r = viewerEl.getBoundingClientRect();
   probeEl.style.left = `${Math.min(r.width - 220, Math.max(8, cx - r.left + 14))}px`;
   probeEl.style.top = `${Math.min(r.height - 60, Math.max(8, cy - r.top + 14))}px`;
   probeEl.hidden = false;
-  say(`Value ${valuePercent(p.lightness)}% (0% is black, 100% is white).`);
+  say(`Value ${fmtValue(p.lightness)}. ${VALUE_SCALE_NAMES[prefs.color.valueScale]}.`);
+  colorUi.onPick([p.r, p.g, p.b] as Rgb, x, y);
   if (prefs.render.view === 'values' && p.band >= 0) setRender({ highlight: p.band });
 };
 
@@ -597,6 +643,7 @@ window.addEventListener('paste', (e) => {
 const TABS: { id: TabId; label: string; view?: View }[] = [
   { id: 'photo', label: 'Photo', view: 'photo' },
   { id: 'values', label: 'Values', view: 'values' },
+  { id: 'color', label: 'Color', view: 'color' },
   { id: 'sketch', label: 'Sketch', view: 'sketch' },
   { id: 'guides', label: 'Guides' },
   { id: 'practice', label: 'Practice' },
@@ -679,7 +726,7 @@ function swatchRows(swatches: Swatch[]): HTMLElement[] {
       { class: 'swatch-row' },
       h('span', { class: 'chip big', style: `background:${s.hex}`, title: s.hex }),
       h('span', { class: 'chip big', style: `background: rgb(${g},${g},${g})`, title: 'Value of this color' }),
-      h('span', {}, h('b', {}, `Value ${valuePercent(s.lightness)}%`), h('small', {}, ` · ${Math.round(s.share * 100)}% of the photo`)),
+      h('span', {}, h('b', {}, `Value ${fmtValue(s.lightness)}`), h('small', {}, ` · ${Math.round(s.share * 100)}% of the photo`)),
     );
   });
 }
@@ -690,10 +737,6 @@ async function findColors(): Promise<void> {
   paletteEl.replaceChildren(...swatchRows(await engine.palette(6)));
 }
 
-const colorGroupsEl = h('div', { class: 'palette' });
-function updateColorGroups(): void {
-  colorGroupsEl.replaceChildren(...(last?.colors ? swatchRows(last.colors) : []));
-}
 
 
 tabBodies.get('photo')!.append(
@@ -723,18 +766,23 @@ tabBodies.get('photo')!.append(
       slider({ label: 'Contrast', min: -50, max: 50, value: prefs.render.contrast, format: (v) => (v > 0 ? `+${v}` : String(v)), hint: 'More contrast makes the values easier to see.', onInput: (v) => setRender({ contrast: v }) }),
       () => prefs.render.contrast,
     ),
-    button('Reset adjustments', () => setRender({ exposure: 0, contrast: 0, autoLevels: false }), { icon: icons.reset, cls: 'quiet' }),
-  ),
-  section(
-    'Simple colors',
-    'Shows only a few main colors. Painters use this to see the color shapes.',
-    bind(toggle('Simple colors', prefs.render.simpleColors, (v) => setRender({ simpleColors: v, view: 'photo' })), () => prefs.render.simpleColors),
-    bind(
-      slider({ label: 'Number of colors', min: 2, max: 12, value: prefs.render.colorCount, onInput: (v) => setRender({ colorCount: v, simpleColors: true, view: 'photo' }) }),
-      () => prefs.render.colorCount,
+    more(
+      'Color and tone',
+      ...(
+        [
+          ['warmth', 'Warmth', 'Makes the colors cooler (blue) or warmer (orange).'],
+          ['saturation', 'Saturation', 'Makes the colors grayer or stronger.'],
+          ['shadows', 'Shadows', 'Makes the dark areas lighter or darker.'],
+          ['highlights', 'Highlights', 'Makes the light areas lighter or darker.'],
+        ] as const
+      ).map(([key, label, hint]) =>
+        bind(
+          slider({ label, min: -50, max: 50, value: prefs.render[key], format: (v) => (v > 0 ? `+${v}` : String(v)), hint, onInput: (v) => setRender({ [key]: v }) }),
+          () => prefs.render[key],
+        ),
+      ),
     ),
-    h('p', { class: 'hint small' }, 'The "Simplify shapes" slider in the Values tab also removes small color spots.'),
-    colorGroupsEl,
+    button('Reset adjustments', () => setRender({ exposure: 0, contrast: 0, autoLevels: false, warmth: 0, saturation: 0, shadows: 0, highlights: 0 }), { icon: icons.reset, cls: 'quiet' }),
   ),
   section(
     'Squint',
@@ -763,6 +811,74 @@ tabBodies.get('photo')!.append(
 const levelLabel = h('span', { class: 'level-count', 'aria-live': 'polite' });
 const scaleEl = h('div', { class: 'value-scale', role: 'group', 'aria-label': 'Value scale. Click a tone to highlight it.' });
 const histCanvas = h('canvas', { class: 'histogram', 'aria-label': 'Histogram of values', role: 'img' });
+const rangeEl = h('p', { class: 'note' });
+let rangePart = 95;
+
+/** The darkest and lightest values that hold the selected part of the pixels. */
+function updateRange(): void {
+  if (!last) return;
+  const hist = last.hist;
+  let total = 0;
+  for (const c of hist) total += c;
+  const cut = ((100 - rangePart) / 200) * total;
+  let acc = 0;
+  let lo = 0;
+  for (; lo < hist.length - 1 && acc + hist[lo] <= cut; lo++) acc += hist[lo];
+  acc = 0;
+  let hi = hist.length - 1;
+  for (; hi > 0 && acc + hist[hi] <= cut; hi--) acc += hist[hi];
+  rangeEl.textContent = `Value range (${rangePart}% of the pixels): from ${fmtValue(lo / hist.length)} to ${fmtValue((hi + 1) / hist.length)}.`;
+}
+
+/** The middle value of the photo (half of the pixels are darker). */
+function medianSplit(): number {
+  if (!last) return 50;
+  const hist = last.hist;
+  let total = 0;
+  for (const c of hist) total += c;
+  let acc = 0;
+  for (let i = 0; i < hist.length; i++) {
+    acc += hist[i];
+    if (acc >= total / 2) return Math.max(1, Math.min(99, Math.round(((i + 0.5) / hist.length) * 100)));
+  }
+  return 50;
+}
+
+// Drag a split line on the histogram to set custom splits.
+{
+  let drag = -1;
+  const cutsNow = () => (last ? last.values.cuts.slice() : []);
+  const xToValue = (e: PointerEvent) => {
+    const r = histCanvas.getBoundingClientRect();
+    return Math.max(0.01, Math.min(0.99, (e.clientX - r.left) / r.width));
+  };
+  histCanvas.addEventListener('pointerdown', (e) => {
+    if (prefs.render.notan || !last) return;
+    const x = xToValue(e);
+    const cuts = cutsNow();
+    let best = -1;
+    let dist = 0.04;
+    cuts.forEach((c, i) => {
+      if (Math.abs(c - x) < dist) {
+        dist = Math.abs(c - x);
+        best = i;
+      }
+    });
+    if (best < 0) return;
+    drag = best;
+    histCanvas.setPointerCapture(e.pointerId);
+  });
+  histCanvas.addEventListener('pointermove', (e) => {
+    if (drag < 0) return;
+    const cuts = cutsNow();
+    const lo = drag > 0 ? cuts[drag - 1] + 0.01 : 0.01;
+    const hi = drag < cuts.length - 1 ? cuts[drag + 1] - 0.01 : 0.99;
+    cuts[drag] = Math.max(lo, Math.min(hi, xToValue(e)));
+    setRender({ method: 'custom', customCuts: cuts, view: 'values' });
+  });
+  histCanvas.addEventListener('pointerup', () => (drag = -1));
+  histCanvas.style.touchAction = 'none';
+}
 const stepText = h('span', { class: 'step-text' });
 
 function changeLevels(delta: number): void {
@@ -795,9 +911,9 @@ function updateValueViews(): void {
           class: 'tone',
           style: `--tone: rgb(${g},${g},${g}); --ink: ${lv > 0.55 ? '#111' : '#fff'}`,
           'aria-pressed': String(selected),
-          title: `Tone ${k + 1}: real value about ${valuePercent(v.means[k])}%, ${Math.round(v.shares[k] * 100)}% of the image`,
+          title: `Tone ${k + 1}: real value about ${fmtValue(v.means[k])}, ${Math.round(v.shares[k] * 100)}% of the image`,
         },
-        h('span', { class: 'tone-val' }, `${valuePercent(Number.isFinite(v.means[k]) ? v.means[k] : lv)}%`),
+        h('span', { class: 'tone-val' }, fmtValue(Number.isFinite(v.means[k]) ? v.means[k] : lv)),
         h('span', { class: 'tone-share' }, `${Math.round(v.shares[k] * 100)}%`),
       );
       b.addEventListener('click', () => {
@@ -807,6 +923,7 @@ function updateValueViews(): void {
     }),
   );
   drawHistogram(last!.hist, v.cuts);
+  updateRange();
 }
 
 function drawHistogram(hist: Uint32Array, cuts: number[]): void {
@@ -864,7 +981,46 @@ tabBodies.get('values')!.append(
     ),
     stepText,
   ),
-  section('Histogram', 'Shows how much of each value the image has. Blue lines show where the tones split.', histCanvas),
+  section(
+    'Histogram',
+    'Shows how much of each value the image has. Blue lines show where the tones split. Drag a blue line to move a split.',
+    histCanvas,
+    rangeEl,
+    bind(
+      segmented(
+        'Value range of',
+        [
+          { value: '90', label: '90%' },
+          { value: '95', label: '95%' },
+          { value: '99', label: '99%' },
+        ],
+        String(rangePart) as '95',
+        (v) => {
+          rangePart = Number(v);
+          updateRange();
+        },
+      ),
+      () => String(rangePart) as '95',
+    ),
+  ),
+  section(
+    'Colorize',
+    'Adds color to the tones. This can make the tones easier to tell apart.',
+    bind(
+      segmented(
+        'Colorize',
+        [
+          { value: 'off', label: 'Gray' },
+          { value: 'hue', label: 'Hue of the photo' },
+          { value: 'false', label: 'False color' },
+        ],
+        prefs.render.colorize,
+        (v) => setRender({ colorize: v, view: 'values' }),
+      ),
+      () => prefs.render.colorize,
+    ),
+    h('p', { class: 'hint' }, 'Hue of the photo: each tone keeps the color of the photo. False color: each tone gets a different color.'),
+  ),
   section(
     'Shapes',
     null,
@@ -880,6 +1036,12 @@ tabBodies.get('values')!.append(
     'Only light and dark. Move the split to change which areas are dark.',
     bind(toggle('Notan (2 tones)', prefs.render.notan, (v) => setRender({ notan: v, highlight: -1 }), undefined), () => prefs.render.notan),
     bind(slider({ label: 'Split', min: 1, max: 99, value: prefs.render.split, format: pct, onInput: (v) => setRender({ split: v, notan: true }) }), () => prefs.render.split),
+    h(
+      'div',
+      { class: 'row' },
+      button('Auto split', () => setRender({ split: medianSplit(), notan: true, view: 'values' }), { icon: icons.sparkle, cls: 'small', title: 'Puts the split at the middle value of the photo' }),
+    ),
+    bind(toggle('Invert (swap black and white)', prefs.render.notanInvert, (v) => setRender({ notanInvert: v, notan: true })), () => prefs.render.notanInvert),
   ),
   more(
     'More options',
@@ -890,13 +1052,14 @@ tabBodies.get('values')!.append(
           { value: 'smart', label: 'Smart', hint: 'Follows the natural light and dark areas.' },
           { value: 'even', label: 'Even', hint: 'Equal value steps from black to white.' },
           { value: 'balanced', label: 'Balanced', hint: 'Each tone covers about the same area.' },
+          { value: 'custom', label: 'Custom', hint: 'Drag the blue lines on the histogram.' },
         ],
         prefs.render.method,
-        (v) => setRender({ method: v }),
+        (v) => setRender(v === 'custom' && last ? { method: v, customCuts: last.values.cuts.slice() } : { method: v }),
       ),
       () => prefs.render.method,
     ),
-    h('p', { class: 'hint' }, 'Smart: follows the natural areas. Even: equal steps. Balanced: equal areas.'),
+    h('p', { class: 'hint' }, 'Smart: follows the natural areas. Even: equal steps. Balanced: equal areas. Custom: you drag the splits.'),
     bind(
       segmented(
         'Tone colors',
@@ -912,6 +1075,53 @@ tabBodies.get('values')!.append(
     h('p', { class: 'hint' }, 'Black to white: clear steps. Real values: the average value of each area.'),
   ),
 );
+
+// ---------- Hold to see the original ----------
+
+{
+  const hold = $('#hold-original');
+  let before = 0;
+  const down = (e: Event) => {
+    e.preventDefault();
+    before = viewer.comparePercent;
+    viewer.setCompare(100);
+    hold.classList.add('active');
+  };
+  const up = () => {
+    if (!hold.classList.contains('active')) return;
+    viewer.setCompare(before);
+    hold.classList.remove('active');
+  };
+  hold.addEventListener('pointerdown', down);
+  hold.addEventListener('pointerup', up);
+  hold.addEventListener('pointerleave', up);
+  hold.addEventListener('pointercancel', up);
+  hold.addEventListener('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && !hold.classList.contains('active')) down(e);
+  });
+  hold.addEventListener('keyup', up);
+}
+
+// ---------- Color tab ----------
+
+const colorUi = createColorUi({
+  prefs,
+  setRender: (patch) => setRender(patch),
+  persist,
+  say,
+  engine,
+  viewer,
+  body: tabBodies.get('color')!,
+  last: () => last,
+  working: () => working,
+  bind,
+  onSync,
+  setEyedropper,
+  eyedropperOn: () => viewer.tool === 'eyedropper',
+});
+viewer.sampleSize = prefs.color.sampleSize;
+viewer.loupeOn = prefs.color.loupe;
+viewer.loupeZoom = prefs.color.loupeZoom;
 
 // ---------- Sketch tab ----------
 
@@ -1051,6 +1261,11 @@ tabBodies.get('sketch')!.append(
       bind(slider({ label: 'Softness', min: 0, max: 100, value: prefs.render.softness, format: pct, hint: 'Hard or soft edges between tones.', onInput: (v) => setRender({ softness: v }) }), () => prefs.render.softness),
       ['shading', 'linesValues', 'shapes'],
     ),
+    forModes(
+      bind(slider({ label: 'Line darkness', min: 10, max: 100, value: prefs.render.lineDarkness, format: pct, hint: 'Light gray lines or full black lines.', onInput: (v) => setRender({ lineDarkness: v }) }), () => prefs.render.lineDarkness),
+      ['lines', 'linesValues', 'ai'],
+    ),
+    bind(toggle('Invert (white lines on black)', prefs.render.sketchInvert, (v) => setRender({ sketchInvert: v })), () => prefs.render.sketchInvert),
     bind(
       segmented(
         'Paper',
@@ -1074,8 +1289,36 @@ tabBodies.get('guides')!.append(
     'Draw the same grid on your paper. Then copy one cell at a time.',
     bind(toggle('Grid', prefs.guides.grid, (v) => setGuides({ grid: v }), 'Key G.'), () => prefs.guides.grid),
     bind(slider({ label: 'Rows', min: 1, max: 20, value: prefs.guides.rows, onInput: (v) => setGuides({ rows: v, grid: true }) }), () => prefs.guides.rows),
-    bind(slider({ label: 'Columns', min: 1, max: 20, value: prefs.guides.cols, onInput: (v) => setGuides({ cols: v, grid: true, square: false }) }), () => prefs.guides.cols),
-    bind(toggle('Square cells', prefs.guides.square, (v) => setGuides({ square: v, grid: true }), 'The app sets the columns for you.'), () => prefs.guides.square),
+    bind(slider({ label: 'Columns', min: 1, max: 20, value: prefs.guides.cols, hint: 'Columns work in the "Free" cell shape.', onInput: (v) => setGuides({ cols: v, grid: true, cellMode: 'free' }) }), () => prefs.guides.cols),
+    bind(
+      segmented(
+        'Cell shape',
+        [
+          { value: 'free', label: 'Free' },
+          { value: 'fill', label: 'Fill' },
+          { value: 'square', label: 'Square' },
+        ],
+        prefs.guides.cellMode,
+        (v) => setGuides({ cellMode: v, grid: true }),
+      ),
+      () => prefs.guides.cellMode,
+    ),
+    h('p', { class: 'hint' }, 'Free: you set the rows and the columns. Fill: the columns follow the rows. Square: square cells.'),
+    bind(
+      segmented(
+        'Subdivisions',
+        [
+          { value: '1', label: 'Off' },
+          { value: '2', label: '2' },
+          { value: '3', label: '3' },
+          { value: '4', label: '4' },
+        ],
+        String(prefs.guides.subdivisions) as '1',
+        (v) => setGuides({ subdivisions: Number(v), grid: true }),
+      ),
+      () => String(prefs.guides.subdivisions) as '1',
+    ),
+    h('p', { class: 'hint' }, 'Subdivisions divide each cell with faint lines.'),
   ),
   section(
     'More lines',
@@ -1093,6 +1336,19 @@ tabBodies.get('guides')!.append(
       onSync(() => (input.value = prefs.guides.color));
       return h('div', { class: 'field color' }, h('label', { for: 'guide-color' }, 'Color'), input);
     })(),
+    bind(
+      segmented(
+        'Line type',
+        [
+          { value: 'solid', label: 'Solid' },
+          { value: 'dashed', label: 'Dashed' },
+          { value: 'dotted', label: 'Dotted' },
+        ],
+        prefs.guides.lineStyle,
+        (v) => setGuides({ lineStyle: v }),
+      ),
+      () => prefs.guides.lineStyle,
+    ),
     bind(slider({ label: 'Line width', min: 0.5, max: 6, step: 0.5, value: prefs.guides.width, format: (v) => `${v} px`, onInput: (v) => setGuides({ width: v }) }), () => prefs.guides.width),
     bind(slider({ label: 'Opacity', min: 10, max: 100, value: prefs.guides.opacity, format: pct, onInput: (v) => setGuides({ opacity: v }) }), () => prefs.guides.opacity),
   ),
@@ -1347,7 +1603,28 @@ tabBodies.get('practice')!.append(
 
 // ---------- Save tab ----------
 
-const VIEW_NAMES: Record<View, string> = { photo: 'Photo', values: 'Value study', sketch: 'Sketch' };
+const VIEW_NAMES: Record<View, string> = { photo: 'Photo', values: 'Value study', color: 'Color study', sketch: 'Sketch' };
+
+/** A short line with the settings of the current view, for the bottom of exported images. */
+function exportFooter(): { text: string; swatches: string[] } | null {
+  if (!prefs.exportDetails) return null;
+  const r = prefs.render;
+  const parts: string[] = [VIEW_NAMES[r.view]];
+  let swatches: string[] = [];
+  if (r.view === 'values') {
+    parts.push(r.notan ? 'Notan' : `${r.levels} tones`, r.notan ? `split ${r.split}%` : r.method, `simplify ${r.simplify}%`);
+    if (r.colorize !== 'off') parts.push(r.colorize === 'hue' ? 'hue of the photo' : 'false color');
+    swatches = last ? last.values.display.map((v) => { const g = lightnessToGray(v); return `rgb(${g},${g},${g})`; }) : [];
+  } else if (r.view === 'color') {
+    if (r.colorMode === 'simplify') parts.push(`${r.simplifyMethod}`, `${r.colorCount} colors`, `simplify ${r.colorSimplify}%`);
+    else if (r.colorMode === 'temperature') parts.push('warm and cool', `balance ${r.tempBalance}`);
+  } else if (r.view === 'sketch') {
+    parts.push(r.sketchMode, `detail ${r.detail}%`, `line weight ${r.weight}%`);
+  }
+  if (r.squint) parts.push(`squint ${r.squint}%`);
+  parts.push('Sketch Buddy');
+  return { text: parts.join(' · '), swatches };
+}
 const nameInput = h('input', { type: 'text', id: 'study-name', placeholder: 'Study name', maxlength: 80 });
 
 function studyTitle(): string {
@@ -1367,6 +1644,7 @@ async function saveToGallery(): Promise<void> {
       image: await canvasToBlob(working, 'image/jpeg', 0.92),
       render: { ...prefs.render, highlight: -1 },
       guides: { ...prefs.guides },
+      picked: colorUi.getPicked(),
     };
     await gallery.save(study);
     say(`Saved "${study.name}" to the Gallery.`);
@@ -1398,7 +1676,7 @@ tabBodies.get('save')!.append(
       () => {
         if (!working) return;
         const name = `sketch-buddy-${prefs.render.view}${prefs.render.view === 'sketch' ? '-' + prefs.render.sketchMode : ''}.png`;
-        void downloadPng(composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null), name);
+        void downloadPng(composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null, exportFooter()), name);
       },
       { icon: icons.download },
     ),
@@ -1413,7 +1691,7 @@ tabBodies.get('save')!.append(
         say('Making the PDF…');
         try {
           await downloadPrintSheet({
-            study: composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null),
+            study: composeView(viewer.canvas, prefs.exportGuides ? prefs.guides : null, null),
             original: working,
             values: last.values,
             title: studyTitle(),
@@ -1507,6 +1785,7 @@ async function openGallery(): Promise<void> {
           nameInput.value = s.name;
           syncAll();
           await useOriginal(await loadBlob(s.image), s.name);
+          colorUi.reset((s.picked ?? []) as PickedColor[]);
         },
         { icon: icons.open, cls: 'primary small' },
       ),
@@ -1549,7 +1828,7 @@ function openLearn(lessonId = 'start'): void {
 
 const KEYS: [string, string][] = [
   ['O', 'Open a photo'],
-  ['1 / 2 / 3', 'Photo / Values / Sketch view'],
+  ['1 / 2 / 3 / 4', 'Photo / Values / Color / Sketch view'],
   ['[ and ]', 'Fewer or more tones'],
   ['C', 'Color on or off'],
   ['F', 'Flip left to right'],
@@ -1631,6 +1910,35 @@ function settingsSection(): HTMLElement {
         applyLook();
       },
     ).el,
+    segmented<ColorCode>(
+      'Color code',
+      [
+        { value: 'hex', label: 'HEX' },
+        { value: 'rgb', label: 'RGB' },
+        { value: 'hsl', label: 'HSL' },
+        { value: 'lab', label: 'LAB' },
+      ],
+      prefs.color.colorCode,
+      (v) => {
+        prefs.color.colorCode = v;
+        persist();
+        colorUi.refreshText();
+      },
+    ).el,
+    (() => {
+      const sel = h('select', { id: 'value-scale' }, ...(Object.keys(VALUE_SCALE_NAMES) as ValueScale[]).map((k) => h('option', { value: k, selected: prefs.color.valueScale === k }, VALUE_SCALE_NAMES[k])));
+      sel.addEventListener('change', () => {
+        prefs.color.valueScale = sel.value as ValueScale;
+        persist();
+        updateValueViews();
+        colorUi.refreshText();
+      });
+      return h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'value-scale' }, 'Value scale'), sel);
+    })(),
+    toggle('Add the settings to exported images', prefs.exportDetails, (v) => {
+      prefs.exportDetails = v;
+      persist();
+    }).el,
     toggle('Show help text under the controls', prefs.hints, (v) => {
       prefs.hints = v;
       persist();
@@ -1780,7 +2088,8 @@ window.addEventListener('keydown', (e) => {
     o: () => filePhoto.click(),
     '1': () => selectTab('photo'),
     '2': () => selectTab('values'),
-    '3': () => selectTab('sketch'),
+    '3': () => selectTab('color'),
+    '4': () => selectTab('sketch'),
     '[': () => changeLevels(-1),
     ']': () => changeLevels(1),
     c: () => setRender({ color: !prefs.render.color, view: 'photo' }),

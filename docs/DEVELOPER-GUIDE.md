@@ -103,6 +103,7 @@ src/workers/                   Image worker and AI worker
 src/content/learn.ts           The Learn lessons
 src/content/tutorial.ts        The portrait tutorial (text and app set-up for each step)
 src/content/tutorial-md.ts     Makes docs/TUTORIAL-PORTRAIT.md from the tutorial
+src/color-ui.ts                The Color tab and the Paint mixing window
 src/storage.ts                 Gallery (IndexedDB) and settings (localStorage)
 src/export.ts                  PNG and PDF export
 src/sw-template.js             Service worker template
@@ -159,6 +160,17 @@ The image worker does the slow work. So the page does not stop.
 | `palette.ts` | Finds the main colors (k-means in CIELAB). |
 | `colorgroups.ts` | Puts each pixel in a color group (simple colors). |
 | `resize.ts` | Changes the size of the AI drawing. |
+| `colorinfo.ts` | Color codes, names, CIEDE2000 (ΔE), temperature, value scales and color extraction. |
+| `temperature.ts` | The warm and cool map. It compares each area with the middle warmth of the photo. |
+| `mixing.ts` | Paints, Kubelka-Munk mixing, recipes, mixing steps and mix advice. |
+
+### 5.6 Paint mixing model
+
+- Each paint has a typical masstone color (sRGB) and a tinting strength.
+- The app changes each color channel to K/S (absorption divided by scattering). Then it mixes the K/S values by weight. This is the Kubelka-Munk model, used one time for each channel.
+- The recipe search tries all groups of 1 to 3 paints (4 paints for small palettes). It uses a weight grid, then a small local search.
+- The coarse search uses the fast CIE76 difference. The final result uses CIEDE2000.
+- The model is an estimate. Real paints differ by brand, so the app says so in the window and in the docs.
 
 ---
 

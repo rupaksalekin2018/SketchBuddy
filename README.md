@@ -76,11 +76,13 @@ Read the full tutorial with screenshots: [docs/TUTORIAL-PORTRAIT.md](docs/TUTORI
 | **Value Selector** | Shows a value scale. Click a tone to highlight it on the image. |
 | **Tones** | Groups the photo into 2 to 10 tones. Use **−** and **+**. |
 | **Step by step** | Starts with 2 tones. Adds 1 tone at each step. |
-| **Notan** | Shows only light and dark. You set the split. |
-| **Histogram** | Shows how much of each value the photo has. |
+| **Notan** | Shows only light and dark. You set the split, or click **Auto split**. **Invert** swaps black and white. |
+| **Histogram** | Shows how much of each value the photo has. Drag a split line to set your own splits. |
+| **Value range** | Shows the darkest and the lightest values of the photo. |
+| **Colorize** | Shows the tones in gray, in the hue of the photo, or in false colors. |
 | **Outlines** | Draws a line around each tone shape. |
 | **Simplify shapes** | Removes small spots. You see big, clean shapes. |
-| **Eyedropper** | Shows the value of any point as a percent. |
+| **Eyedropper** | Shows the value of any point, with a magnifier. |
 | **Squint** | Blurs the details, so you see the big shapes. |
 
 ### 3.2 Sketch Maker
@@ -97,31 +99,63 @@ The Sketch Maker changes a photo into a drawing guide.
 | **Big shapes** | Simple blocks. Draw these first. |
 | **AI line art** | Lines like an artist draws them. An AI model makes them on your device. |
 
-### 3.3 Photo tools
+You can also set the **Line darkness**, and **Invert** the sketch to white lines on black.
+
+### 3.3 Color study
+
+![Sketch Buddy shows a coffee cup with numbered color markers and a list of colors.](docs/images/colors.jpg)
+
+| Tool | What it does |
+|---|---|
+| **Simple colors** | Shows only 2 to 16 main colors in flat shapes. Two methods: **Clusters** and **Poster**. |
+| **Warm and cool** | Shows the warmer areas in orange and the cooler areas in blue. |
+| **Pick colors** | Picks colors with an eyedropper and a magnifier. Each color gets a numbered marker (a color map). |
+| **Find colors** | Finds the dominant colors, the range from dark to light, or the accent colors. |
+| **Color details** | Shows the value, hue, saturation, temperature, complement and codes of a color. |
+| **Compare** | Shows how 2 colors differ: value, temperature, saturation and hue. |
+| **Highlight similar colors** | Shows all areas that are close to a color. |
+| **Export** | Downloads the color map (PNG) or the color list (CSV). |
+
+### 3.4 Paint mixing
+
+![The paint mixing window shows a recipe with 3 paints and the mixing steps.](docs/images/mixing.jpg)
+
+| Tool | What it does |
+|---|---|
+| **Recipes** | Tells you which of your paints to mix, and how many parts of each. |
+| **Simpler recipes** | Shows recipes with fewer paints, and how close they are. |
+| **Mixing steps** | Tells you the order in which to mix the paints. |
+| **Check my mix** | Compares a photo of your mix with the target. Tells you what to add. |
+| **Mixer** | Mixes paints on the screen, so you can test ideas without paint. |
+| **My paints** | 32 common paints, with pigment codes, and 6 ready-made palettes. |
+| **Saved recipes** | Keeps your recipes. Downloads them as recipe cards (PDF) or a list (CSV). |
+
+The recipes are estimates. Real paints differ by brand. Use the recipe as a start, and then trust your eyes.
+
+### 3.5 Photo tools
 
 | Tool | What it does |
 |---|---|
 | **Outlines on the photo** | Shows the tone shapes as lines on the real photo. |
-| **Adjust photo** | Changes the exposure and the contrast. **Auto levels** fixes dark or flat photos. |
-| **Simple colors** | Shows only 2 to 12 main colors, with the value of each color. |
+| **Adjust photo** | Exposure, contrast, warmth, saturation, shadows and highlights. **Auto levels** fixes dark or flat photos. |
 | **Show color** | Switches between color and gray. |
-| **Flip, rotate, crop** | Changes the photo. A flipped image helps you see mistakes. |
+| **Flip, rotate, crop** | Changes the photo. The crop can have the shape of your paper or canvas. |
+| **Hold: original** | Shows the original photo while you hold the button. |
 | **Compare** | Shows the original photo on the left part of the image. |
-| **Main colors** | Lists the 6 main colors and their values. |
 
-![Sketch Buddy shows a photo of a coffee cup with only 6 colors.](docs/images/colors.jpg)
-
-### 3.4 Guides and measuring
+### 3.6 Guides and measuring
 
 | Tool | What it does |
 |---|---|
 | **Grid** | Lines over the image. You set the rows and the columns. |
-| **Square cells** | The app sets the columns, so each cell is a square. |
+| **Cell shape** | **Free**, **Fill** (cells have the shape of the image) or **Square**. |
+| **Subdivisions** | Faint lines that divide each cell into 2, 3 or 4 parts. |
+| **Line type** | Solid, dashed or dotted lines. |
 | **Diagonals, thirds, center lines** | Lines that help you check angles and composition. |
 | **Measure** | Shows the angle and the length of a line that you draw. |
 | **Unit** | Makes 1 length the unit. Other lengths show as a number of units. |
 
-### 3.5 Practice
+### 3.7 Practice
 
 | Tool | What it does |
 |---|---|
@@ -130,17 +164,17 @@ The Sketch Maker changes a photo into a drawing guide.
 | **Photo set** | Opens many photos. The timer can go to the next photo. |
 | **Check my drawing** | Puts a photo of your drawing over the reference. |
 | **Focus mode** | Hides all controls. Shows only the image. |
-| **Learn** | 14 short lessons, exercises and a glossary. |
+| **Learn** | 16 short lessons, exercises and a glossary. |
 
-### 3.6 Save and settings
+### 3.8 Save and settings
 
 | Tool | What it does |
 |---|---|
-| **Gallery** | Saves your studies on your device. |
-| **Download image** | Saves the image as a PNG file. |
+| **Gallery** | Saves your studies and picked colors on your device. |
+| **Download image** | Saves the image as a PNG file. It can show the settings under the image. |
 | **Print sheet** | Makes a 1-page PDF with the study, the photo and the value scale. |
 | **Undo and redo** | Goes back or forward 1 change. Press **Ctrl + Z** or **Ctrl + Y**. |
-| **Settings** | Theme (light or dark), text size, and help text on or off. |
+| **Settings** | Theme, text size, help text, color code (HEX, RGB, HSL, LAB) and value scale (percent, 1 to 10, Munsell). |
 
 ---
 
@@ -170,7 +204,7 @@ You can install Sketch Buddy. Then it opens like a normal app and works offline.
 ## 6. Help
 
 - In the app, click the **?** button or press the **?** key.
-- Read the [User Guide](docs/USER-GUIDE.md). Part 13 has answers to common problems.
+- Read the [User Guide](docs/USER-GUIDE.md). Part 15 has answers to common problems.
 - To report a problem, open an issue on GitHub: https://github.com/rupaksalekin2018/SketchBuddy/issues
 
 ---

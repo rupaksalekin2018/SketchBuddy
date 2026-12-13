@@ -10,6 +10,8 @@ export interface Study {
   image: Blob;
   render: RenderSettings;
   guides: GuideSettings;
+  /** Picked colors with their markers (from version 1.3). */
+  picked?: { id: number; rgb: [number, number, number]; x: number; y: number; name: string }[];
 }
 
 const DB = 'sketch-buddy';

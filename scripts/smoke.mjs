@@ -82,11 +82,6 @@ await shot('02-photo-gray');
 await page.getByText('Show color').click();
 await page.getByRole('switch', { name: 'Auto levels' }).check({ force: true });
 await waitIdle();
-await page.getByRole('switch', { name: 'Simple colors', exact: true }).check({ force: true });
-await waitIdle();
-check((await page.locator('#body-photo .palette .swatch-row').count()) >= 2, 'Simple colors did not show the color list');
-await shot('02b-simple-colors');
-await page.getByRole('switch', { name: 'Simple colors', exact: true }).uncheck({ force: true });
 await page.locator('#body-photo').getByText('Outlines', { exact: true }).click();
 await waitIdle();
 await shot('02c-photo-outlines');
@@ -94,7 +89,68 @@ check((await page.locator('#body-photo').getByRole('switch', { name: 'Outlines' 
 await page.locator('#body-photo').getByText('Outlines', { exact: true }).click();
 await page.getByRole('button', { name: 'Reset adjustments' }).click();
 await waitIdle();
-step('photo tab: color, auto levels, simple colors, outlines on the photo');
+step('photo tab: color, auto levels, outlines on the photo');
+
+// 2b. Color tab
+page.on('dialog', (d) => void d.accept());
+await page.click('#tab-color');
+await waitIdle();
+await page.locator('#body-color .seg', { hasText: 'Simple colors' }).click();
+await waitIdle();
+check((await page.locator('#body-color .palette .swatch-button').count()) >= 2, 'Simple colors did not show the color list');
+await shot('02b-simple-colors');
+await page.locator('#body-color .seg', { hasText: 'Poster' }).click();
+await waitIdle();
+await page.locator('#body-color .seg', { hasText: 'Warm and cool' }).click();
+await waitIdle();
+check((await page.locator('#body-color .note').first().textContent())?.includes('Warmer:'), 'The warm and cool map did not show its numbers');
+await shot('02c-warm-cool');
+await page.locator('#body-color .seg', { hasText: /^Photo$/ }).click();
+await waitIdle();
+await page.getByRole('button', { name: 'Turn on the eyedropper' }).click();
+{
+  const b = await page.locator('.output').boundingBox();
+  await page.mouse.click(b.x + b.width * 0.45, b.y + b.height * 0.4);
+}
+await page.getByRole('button', { name: 'Add to picked colors' }).click();
+check((await page.locator('.markers .marker').count()) === 1, 'The picked color has no marker');
+await page.getByRole('switch', { name: 'Highlight similar colors' }).check({ force: true });
+await waitIdle();
+check((await page.locator('#body-color .note', { hasText: 'close to the selected color' }).count()) === 1, 'Highlight similar colors did not run');
+await shot('02d-highlight-similar');
+await page.getByRole('switch', { name: 'Highlight similar colors' }).uncheck({ force: true });
+await page.getByRole('button', { name: 'Find colors', exact: true }).click();
+await page.waitForSelector('#body-color .palette .swatch-button');
+await page.getByRole('button', { name: 'Add all to picked colors' }).click();
+check((await page.locator('.markers .marker').count()) > 3, 'Find colors did not add markers');
+check((await page.locator('.details-table').count()) === 1, 'Color details did not show');
+await shot('02e-color-map');
+const map = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Download color map (PNG)' }).click();
+check((await map).suggestedFilename().endsWith('.png'), 'Color map download failed');
+const csv = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Download color list (CSV)' }).click();
+check((await csv).suggestedFilename().endsWith('.csv'), 'Color list download failed');
+await page.getByRole('button', { name: 'Turn off the eyedropper' }).click();
+step('color tab: simple colors, warm and cool, pick, markers, highlight, find colors, exports');
+
+// 2c. Paint mixing
+await page.locator('.picked-swatch').first().click();
+await page.getByRole('button', { name: 'Mix this color' }).click();
+await page.waitForSelector('#dlg-mixing[open]');
+check((await page.locator('#dlg-mixing').textContent())?.includes('Best match'), 'No recipe was found');
+await page.locator('#dlg-mixing summary', { hasText: 'Mixing steps' }).click();
+await shot('02f-mixing');
+await page.getByRole('button', { name: 'Save recipe' }).click();
+await page.locator('#dlg-mixing .seg', { hasText: 'Mixer' }).click();
+await page.getByRole('button', { name: 'Start from the recipe' }).click();
+check((await page.locator('#dlg-mixing').textContent())?.includes('ΔE to the target'), 'The mixer did not compare with the target');
+await page.locator('#dlg-mixing .seg', { hasText: 'My paints' }).click();
+await page.locator('#dlg-mixing select').selectOption('zorn');
+await page.locator('#dlg-mixing .seg', { hasText: 'Saved' }).click();
+check((await page.locator('.saved-recipe').count()) >= 1, 'The recipe was not saved');
+await page.keyboard.press('Escape');
+step('paint mixing: recipe, steps, save, mixer, palette');
 
 // 3. Values tab and undo
 await page.click('#tab-values');
@@ -118,6 +174,11 @@ step('value selector, highlight, undo and redo');
 
 // A click on a switch low in the panel must not move the page.
 await page.locator('#tab-bodies').evaluate((el) => (el.scrollTop = el.scrollHeight));
+await page.locator('#body-values .seg', { hasText: 'False color' }).click();
+await waitIdle();
+await shot('03b-false-color');
+await page.locator('#body-values .seg', { hasText: /^Gray$/ }).click();
+await waitIdle();
 await page.locator('#body-values').getByText('Outlines', { exact: true }).click();
 await waitIdle();
 const moved = await page.evaluate(() => document.documentElement.scrollTop + document.body.scrollTop + Math.abs(document.querySelector('.topbar').getBoundingClientRect().top));

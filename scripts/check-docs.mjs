@@ -157,7 +157,7 @@ export function docFiles(root) {
 export function checkProject(root) {
   const problems = [];
   for (const f of docFiles(root)) problems.push(...checkMarkdown(readFileSync(join(root, f), 'utf8'), f));
-  for (const f of ['src/main.ts']) problems.push(...checkSourceStrings(readFileSync(join(root, f), 'utf8'), f));
+  for (const f of ['src/main.ts', 'src/color-ui.ts', 'src/filters/mixing.ts', 'src/filters/colorinfo.ts']) problems.push(...checkSourceStrings(readFileSync(join(root, f), 'utf8'), f));
   return problems;
 }
 

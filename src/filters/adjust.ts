@@ -1,4 +1,4 @@
-import { lightnessToY, srgbToLinear } from './color';
+import { lightnessMap, lightnessToY, srgbToLinear } from './color';
 import { histogram } from './quantize';
 
 /**
@@ -12,10 +12,18 @@ export interface Adjust {
   contrast: number;
   /** Stretches the values so the darkest part is black and the lightest part is white. */
   auto: boolean;
+  /** −50 to 50. Cooler (blue) or warmer (orange) color balance. */
+  warmth?: number;
+  /** −50 to 50. Grayer or stronger colors. */
+  saturation?: number;
+  /** −50 to 50. Lighter or darker dark areas. The middle values stay the same. */
+  shadows?: number;
+  /** −50 to 50. Lighter or darker light areas. The middle values stay the same. */
+  highlights?: number;
 }
 
 export function isNeutral(a: Adjust): boolean {
-  return a.exposure === 0 && a.contrast === 0 && !a.auto;
+  return a.exposure === 0 && a.contrast === 0 && !a.auto && !a.warmth && !a.saturation && !a.shadows && !a.highlights;
 }
 
 /** The lightness curve for the adjustments. */
@@ -44,8 +52,14 @@ export function makeCurve(l: Float32Array, a: Adjust): (v: number) => number {
   const c = Math.pow(2, Math.max(-50, Math.min(50, a.contrast)) / 50);
   const e = (Math.max(-50, Math.min(50, a.exposure)) / 50) * 0.25;
   const span = hi - lo;
+  const sh = (Math.max(-50, Math.min(50, a.shadows ?? 0)) / 50) * 0.3;
+  const hl = (Math.max(-50, Math.min(50, a.highlights ?? 0)) / 50) * 0.3;
   return (v: number) => {
-    const t = ((v - lo) / span - 0.5) * c + 0.5 + e;
+    let t = ((v - lo) / span - 0.5) * c + 0.5 + e;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    // Shadows change the dark half most. Highlights change the light half most.
+    if (sh) t += sh * t * (1 - t) * (1 - t) * 4;
+    if (hl) t += hl * t * t * (1 - t) * 4;
     return t < 0 ? 0 : t > 1 ? 1 : t;
   };
 }
@@ -63,6 +77,8 @@ export function adjustImage(rgba: Uint8ClampedArray, l: Float32Array, a: Adjust)
   if (isNeutral(a)) return { rgba, l };
   const curve = makeCurve(l, a);
   const n = l.length;
+  const warm = (Math.max(-50, Math.min(50, a.warmth ?? 0)) / 50) * 0.18;
+  const sat = 1 + Math.max(-50, Math.min(50, a.saturation ?? 0)) / 50;
   const outL = new Float32Array(n);
   const out = new Uint8ClampedArray(rgba.length);
   for (let i = 0, j = 0; i < n; i++, j += 4) {
@@ -78,6 +94,21 @@ export function adjustImage(rgba: Uint8ClampedArray, l: Float32Array, a: Adjust)
       let r = srgbToLinear(rgba[j]) * k;
       let g = srgbToLinear(rgba[j + 1]) * k;
       let b = srgbToLinear(rgba[j + 2]) * k;
+      if (warm || sat !== 1) {
+        // Warmth: more red and less blue (or the opposite). Saturation: move away from (or toward) gray.
+        r *= 1 + warm;
+        b *= 1 - warm;
+        const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        r = y + (r - y) * sat;
+        g = y + (g - y) * sat;
+        b = y + (b - y) * sat;
+        // Keep the lightness of the curve.
+        const y2 = Math.max(1e-5, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+        const fix = y1 / y2;
+        r = Math.max(0, r * fix);
+        g = Math.max(0, g * fix);
+        b = Math.max(0, b * fix);
+      }
       // If a channel goes above white, mix toward white so the lightness stays correct.
       const m = Math.max(r, g, b);
       if (m > 1) {
@@ -92,5 +123,7 @@ export function adjustImage(rgba: Uint8ClampedArray, l: Float32Array, a: Adjust)
     }
     out[j + 3] = rgba[j + 3];
   }
+  // Warmth and saturation can move the lightness a little after clipping. Measure it again.
+  if (warm || sat !== 1) return { rgba: out, l: lightnessMap(out, l.length, 1) };
   return { rgba: out, l: outL };
 }

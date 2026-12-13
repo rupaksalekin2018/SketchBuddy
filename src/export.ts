@@ -6,8 +6,8 @@ import { guideLines } from './ui/viewer';
 
 /** Draws the guides on a 2D canvas (for export). */
 export function drawGuides(ctx: CanvasRenderingContext2D, g: GuideSettings, w: number, h: number): void {
-  const { lines, dashed } = guideLines(g, w, h);
-  if (!lines.length && !dashed.length) return;
+  const { lines, dashed, faint } = guideLines(g, w, h);
+  if (!lines.length && !dashed.length && !faint.length) return;
   ctx.save();
   ctx.strokeStyle = g.color;
   ctx.globalAlpha = g.opacity / 100;
@@ -18,6 +18,12 @@ export function drawGuides(ctx: CanvasRenderingContext2D, g: GuideSettings, w: n
     ctx.lineTo(l[2], l[3]);
     ctx.stroke();
   };
+  ctx.lineCap = 'round';
+  const style = g.lineStyle === 'dashed' ? [ctx.lineWidth * 6, ctx.lineWidth * 4] : g.lineStyle === 'dotted' ? [0.1, ctx.lineWidth * 4] : [];
+  ctx.setLineDash(style);
+  ctx.globalAlpha = (g.opacity / 100) * 0.45;
+  faint.forEach(stroke);
+  ctx.globalAlpha = g.opacity / 100;
   lines.forEach(stroke);
   ctx.setLineDash([ctx.lineWidth * 4, ctx.lineWidth * 3]);
   dashed.forEach(stroke);
@@ -25,11 +31,31 @@ export function drawGuides(ctx: CanvasRenderingContext2D, g: GuideSettings, w: n
 }
 
 /** The current view as a new canvas, with or without guides. */
-export function composeView(view: HTMLCanvasElement, guides: GuideSettings | null): HTMLCanvasElement {
-  const c = newCanvas(view.width, view.height);
+export function composeView(view: HTMLCanvasElement, guides: GuideSettings | null, footer: { text: string; swatches: string[] } | null = null): HTMLCanvasElement {
+  const scale = Math.max(1, view.width / 900);
+  const barH = footer ? Math.round((footer.swatches.length ? 52 : 30) * scale) : 0;
+  const c = newCanvas(view.width, view.height + barH);
   const ctx = c.getContext('2d')!;
   ctx.drawImage(view, 0, 0);
-  if (guides) drawGuides(ctx, guides, c.width, c.height);
+  if (guides) drawGuides(ctx, guides, view.width, view.height);
+  if (footer) {
+    // A bar under the image with the settings (and the tones of a value study).
+    ctx.fillStyle = '#f2f2f2';
+    ctx.fillRect(0, view.height, c.width, barH);
+    let y = view.height;
+    if (footer.swatches.length) {
+      const sw = c.width / footer.swatches.length;
+      footer.swatches.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(i * sw, y, Math.ceil(sw), 22 * scale);
+      });
+      y += 22 * scale;
+    }
+    ctx.fillStyle = '#222';
+    ctx.font = `${Math.round(13 * scale)}px system-ui, sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(footer.text, 10 * scale, y + 15 * scale);
+  }
   return c;
 }
 

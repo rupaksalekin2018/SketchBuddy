@@ -191,10 +191,12 @@ describe('simple colors', () => {
     expect(g.swatches[0].share + g.swatches[1].share).toBeCloseTo(1);
     expect(g.map[24 * 64 + 5]).not.toBe(g.map[24 * 64 + 60]);
   });
-  it('renders simple colors in the photo view', () => {
+  it('renders simple colors (clusters and poster) in the color view', () => {
     const p = new Pipeline(testImage(), 64, 48);
-    const r = p.render({ ...DEFAULT_RENDER, view: 'photo', simpleColors: true, colorCount: 3 });
+    const r = p.render({ ...DEFAULT_RENDER, view: 'color', colorMode: 'simplify', colorCount: 3 });
     expect(r.colors?.length).toBeGreaterThan(0);
+    const poster = p.render({ ...DEFAULT_RENDER, view: 'color', colorMode: 'simplify', simplifyMethod: 'poster', colorCount: 2 });
+    expect(poster.colors?.length).toBeGreaterThan(0);
   });
 });
 
@@ -210,5 +212,79 @@ describe('outlines on the photo', () => {
     // Far from the edge, the photo does not change.
     const flat = (20 * 64 + 5) * 4;
     expect(on.rgba[flat]).toBe(off.rgba[flat]);
+  });
+});
+
+/** A test image with a warm (orange) left half and a cool (blue) right half. */
+function warmCoolImage(w = 40, h = 20): Uint8ClampedArray {
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) rgba.set(i % w < w / 2 ? [230, 120, 40, 255] : [40, 90, 220, 255], i * 4);
+  return rgba;
+}
+
+describe('color view', () => {
+  const p = new Pipeline(warmCoolImage(), 40, 20);
+  it('maps warm and cool areas', () => {
+    const r = p.render({ ...DEFAULT_RENDER, view: 'color', colorMode: 'temperature', colorSimplify: 0 });
+    expect(r.temperature!.warm).toBeCloseTo(0.5, 1);
+    expect(r.temperature!.cool).toBeCloseTo(0.5, 1);
+    expect(r.rgba[0]).toBeGreaterThan(r.rgba[2]);
+    const right = (10 * 40 + 35) * 4;
+    expect(r.rgba[right + 2]).toBeGreaterThan(r.rgba[right]);
+  });
+  it('highlights the areas close to a color', () => {
+    const r = p.render({ ...DEFAULT_RENDER, view: 'color', colorMode: 'photo', matchColor: [230, 120, 40], matchTolerance: 10 });
+    expect(r.matchShare).toBeCloseTo(0.5, 1);
+    const off = p.render({ ...DEFAULT_RENDER, view: 'color', colorMode: 'photo', matchColor: null });
+    expect(off.matchShare).toBeNull();
+  });
+  it('makes the photo warmer and more saturated', async () => {
+    const { adjustImage } = await import('../src/filters/adjust');
+    const gray = new Uint8ClampedArray([128, 128, 128, 255]);
+    const l = lightnessMap(gray, 1, 1);
+    const warm = adjustImage(gray, l, { exposure: 0, contrast: 0, auto: false, warmth: 50 });
+    expect(warm.rgba[0]).toBeGreaterThan(warm.rgba[2]);
+    expect(Math.abs(warm.l[0] - l[0])).toBeLessThan(0.03);
+  });
+});
+
+describe('values view options', () => {
+  const p = new Pipeline(testImage(), 64, 48);
+  it('gives each tone its own color with false color', () => {
+    const r = p.render({ ...DEFAULT_RENDER, levels: 2, simplify: 0, colorize: 'false' });
+    const a = Array.from(r.rgba.slice(0, 3));
+    const b = Array.from(r.rgba.slice((24 * 64 + 60) * 4, (24 * 64 + 60) * 4 + 3));
+    expect(a).not.toEqual(b);
+    expect(new Set(a).size).toBeGreaterThan(1);
+  });
+  it('inverts the Notan', () => {
+    const normal = p.render({ ...DEFAULT_RENDER, notan: true, split: 50, simplify: 0 });
+    const inverted = p.render({ ...DEFAULT_RENDER, notan: true, split: 50, simplify: 0, notanInvert: true });
+    expect(normal.rgba[0]).toBe(255 - inverted.rgba[0]);
+  });
+  it('uses custom splits when they fit the number of tones', () => {
+    const r = p.render({ ...DEFAULT_RENDER, levels: 3, method: 'custom', customCuts: [0.2, 0.8], simplify: 0 });
+    expect(r.values.cuts).toEqual([0.2, 0.8]);
+    const bad = p.render({ ...DEFAULT_RENDER, levels: 3, method: 'custom', customCuts: [0.5], simplify: 0 });
+    expect(bad.values.cuts).toHaveLength(2);
+  });
+  it('inverts the sketch', () => {
+    const normal = p.render({ ...DEFAULT_RENDER, view: 'sketch', sketchMode: 'lines' });
+    const inverted = p.render({ ...DEFAULT_RENDER, view: 'sketch', sketchMode: 'lines', sketchInvert: true });
+    expect(normal.rgba[0] + inverted.rgba[0]).toBe(255);
+  });
+  it('makes lighter lines without a change to the cache', () => {
+    const light = p.render({ ...DEFAULT_RENDER, view: 'sketch', sketchMode: 'lines', lineDarkness: 30 });
+    const dark = p.render({ ...DEFAULT_RENDER, view: 'sketch', sketchMode: 'lines', lineDarkness: 100 });
+    const edge = (24 * 64 + 31) * 4;
+    expect(light.rgba[edge]).toBeGreaterThan(dark.rgba[edge]);
+    const again = p.render({ ...DEFAULT_RENDER, view: 'sketch', sketchMode: 'lines', lineDarkness: 100 });
+    expect(again.rgba[edge]).toBe(dark.rgba[edge]);
+  });
+  it('averages a larger area with a larger sample size', () => {
+    p.render({ ...DEFAULT_RENDER });
+    const small = p.probe(31, 24, 1)!;
+    const large = p.probe(31, 24, 11)!;
+    expect(small.lightness).not.toBeCloseTo(large.lightness, 2);
   });
 });
