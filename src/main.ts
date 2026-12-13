@@ -143,10 +143,20 @@ let busyTimer = 0;
 viewer.onZoom = (scale) => ($('#status-zoom').textContent = `Zoom ${Math.round(scale * 100)}%`);
 viewer.onCompare = (p) => compareSlider.set(Math.round(p));
 
+/**
+ * The render is done: hide "Working…".
+ * data-state on #busy is "working" from the request to the newest result. The smoke test waits for it.
+ */
+function renderDone(): void {
+  if (engine.hasQueued) return;
+  window.clearTimeout(busyTimer);
+  busy.hidden = true;
+  busy.dataset.state = 'idle';
+}
+
 const engine = new Engine(
   (result) => {
-    window.clearTimeout(busyTimer);
-    busy.hidden = true;
+    renderDone();
     last = result;
     viewer.showResult(result.rgba, result.w, result.h);
     updateValueViews();
@@ -154,7 +164,7 @@ const engine = new Engine(
     colorUi.onRender(result);
   },
   (message) => {
-    busy.hidden = true;
+    renderDone();
     say(`Error: ${message}`);
   },
 );
@@ -164,6 +174,7 @@ function render(): void {
   if (!working) return;
   window.clearTimeout(busyTimer);
   busyTimer = window.setTimeout(() => (busy.hidden = false), 200);
+  busy.dataset.state = 'working';
   engine.render({ ...prefs.render });
 }
 

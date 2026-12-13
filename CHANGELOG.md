@@ -2,6 +2,14 @@
 
 > **Summary:** This file lists the changes in each version of Sketch Buddy. The newest version is first.
 
+## 1.5.1 — 13 December 2026
+
+### Fixed
+
+- The smoke test (`npm run smoke`) failed at the Color tab. It checked the colors before the render was done.
+- The app now marks each render as "working" or "idle". The smoke test waits for "idle".
+- "Working…" stays on until the newest render is done.
+
 ## 1.5.0 — 13 December 2026
 
 ### New

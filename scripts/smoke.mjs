@@ -38,7 +38,11 @@ const shot = async (name) => {
 };
 const waitIdle = async () => {
   await page.waitForTimeout(150);
-  await page.waitForFunction(() => document.querySelector('#busy')?.hasAttribute('hidden'), null, { timeout: 30000 });
+  // "Working…" shows only after 200 ms, so also wait for data-state: it is "working" from the request to the result.
+  await page.waitForFunction(() => {
+    const b = document.querySelector('#busy');
+    return b?.hasAttribute('hidden') && b.getAttribute('data-state') !== 'working';
+  }, null, { timeout: 30000 });
   await page.waitForTimeout(100);
 };
 const check = (ok, message) => {
